@@ -1,5 +1,5 @@
-import { type Board, CASTLE_SIZE, PLAINS } from '../data/board';
-import { RESCUE, RICH_START, START_GOLD, START_TIMBER, ticks } from '../data/balance';
+import { type Board, boardFor, CASTLE_SIZE } from '../data/board';
+import { CASTLE_SHARED, RESCUE, RICH_START, START_GOLD, START_TIMBER, ticks } from '../data/balance';
 import { build, newBuilding, sell, upgrade } from './build';
 import { runBuildings, runCastles } from './buildings';
 import { moveShots } from './combat';
@@ -9,18 +9,25 @@ import { refreshAid } from './aid';
 import { runZones } from './zones';
 import { payIncome } from './economy';
 import { settle } from './movement';
-import type { GameState, Player, Rules } from './state';
+import type { Building, GameState, Player, Rules } from './state';
 import { gap, type GameEvent, World } from './world';
 import { moveUnits } from './units';
 
-export interface Seat { team: number; faction: string }
+export interface Seat { team: number; faction: string; /** Nobody has to wait until a bot gives up. */ bot?: boolean }
 export interface Setup { seed: number; seats: Seat[]; board?: Board; rules?: Partial<Rules> }
 
-const newPlayer = ({ team, faction }: Seat, times: number): Player =>
-  ({ team, faction, gold: START_GOLD * times, timber: START_TIMBER * times, spent: 0, earned: 0, rescues: 1, rescueBack: 0, dealt: {}, kills: {} });
+const newPlayer = ({ team, faction, bot = false }: Seat, times: number): Player =>
+  ({ team, person: !bot, faction, gold: START_GOLD * times, timber: START_TIMBER * times, spent: 0, earned: 0, rescues: 1, rescueBack: 0, dealt: {}, kills: {} });
 
-export function newState({ seed, seats, board = PLAINS, rules: { rich = false, legends = true } = {} }: Setup): GameState {
-  const castles = board.sides.map(({ castle }, team) => newBuilding({ id: team + 1, owner: seats.findIndex((s) => s.team === team), team, kind: 'castle', x: castle.x, y: castle.y, half: CASTLE_SIZE / 2 }));
+/** The more players share a castle, the more enemies it has. */
+function newCastle({ castle: { x, y } }: Board['sides'][number], team: number, seats: Seat[]): Building {
+  const castle = newBuilding({ id: team + 1, owner: seats.findIndex((s) => s.team === team), team, kind: 'castle', x, y, half: CASTLE_SIZE / 2 });
+  castle.hp = castle.most = castle.most * (1 + CASTLE_SHARED * (seats.filter((s) => s.team === team).length - 1));
+  return castle;
+}
+
+export function newState({ seed, seats, board = boardFor(seats.length), rules: { rich = false, legends = true } = {} }: Setup): GameState {
+  const castles = board.sides.map((side, team) => newCastle(side, team, seats));
   return {
     version: 1, seed, rng: seed >>> 0, tick: 0, nextId: castles.length + 1, players: seats.map((seat) => newPlayer(seat, rich ? RICH_START : 1)), teams: castles.map(({ id }) => ({ castle: id })),
     buildings: castles, units: [], shots: [], shells: [], zones: [], rules: { rich, legends }, corpses: [], winner: null,
@@ -31,7 +38,7 @@ export function newState({ seed, seats, board = PLAINS, rules: { rich = false, l
 export class Game {
   readonly world: World;
 
-  constructor(readonly state: GameState, board: Board = PLAINS) { this.world = new World(state, board); }
+  constructor(readonly state: GameState, board: Board = boardFor(state.players.length)) { this.world = new World(state, board); }
 
   static start(setup: Setup): Game { return new Game(newState(setup), setup.board); }
 
@@ -49,8 +56,14 @@ export class Game {
       case 'upgrade': return upgrade(w, player, c.id, c.kind);
       case 'sell': return sell(w, player, c.id);
       case 'rescue': return this.rescue(player, c.x, c.y);
-      case 'yield': return this.win(1 - this.state.players[player].team);
+      case 'yield': return this.giveUp(this.state.players[player]);
     }
+  }
+
+  /** A team goes on as long as there is a person in it. */
+  private giveUp(player: Player): null {
+    player.person = false;
+    return this.state.players.some((p) => p.person && p.team === player.team) ? null : this.win(1 - player.team);
   }
 
   /** Takes what has happened since the last time, for drawing and sound. */

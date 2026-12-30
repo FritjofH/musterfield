@@ -10,7 +10,7 @@ import { DAMAGE } from '../data/damage';
 import { ARMORS } from './describe';
 import { h, markup, openPage } from './dom';
 import { ARMOR_NAMES, armorSign, ATTACK_NAMES, attackSign } from './icons';
-import { sideName } from './sides';
+import { playerName } from './sides';
 
 const slider = (label: string, key: 'sound' | 'music') => h('label', { class: 'setting' }, label, h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings[key], oninput: (e: Event) => changeSettings({ [key]: Number((e.target as HTMLInputElement).value) }) }));
 const toggle = (label: string, key: 'muted' | 'screenShake' | 'allBars' | 'scout') => h('label', { class: 'setting' }, label, h('input', { type: 'checkbox', checked: settings[key], onchange: (e: Event) => changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }));
@@ -53,8 +53,14 @@ function curve(title: string, samples: Sample[], key: keyof Sample): HTMLElement
 
 function ledger(match: Match, seat: number): HTMLElement {
   const { dealt, kills } = match.game.state.players[seat], list = Object.entries(dealt).sort((a, b) => b[1] - a[1]).slice(0, 7), most = list[0]?.[1] ?? 1, nameOf = (k: string) => UNITS[k]?.name ?? BUILDINGS[k]?.name ?? (k === 'rescue' ? 'Rescue' : 'Poison');
-  return h('section', {}, h('h3', { class: `side${match.game.state.players[seat].team}` }, sideName(match, seat, 'You', 'They')), h('table', { class: 'ledger' }, h('tr', {}, h('th', {}), h('th', {}, 'Damage'), h('th', {}, 'Kills')),
+  return h('section', {}, h('h3', { class: `side${match.game.state.players[seat].team}` }, playerName(match, seat)), h('table', { class: 'ledger' }, h('tr', {}, h('th', {}), h('th', {}, 'Damage'), h('th', {}, 'Kills')),
     ...list.map(([kind, damage]) => h('tr', {}, h('th', {}, nameOf(kind)), h('td', { style: `--share:${damage / most}` }, Math.round(damage).toLocaleString('en')), h('td', {}, String(kills[kind] ?? 0))))));
+}
+
+/** One's own side first, and oneself before a partner. */
+function seatsInOrder({ me, game: { state: { players } } }: Match): number[] {
+  const rank = (seat: number) => (seat === me ? 0 : players[seat].team === players[me].team ? 1 : 2);
+  return players.map((_, seat) => seat).sort((a, b) => rank(a) - rank(b));
 }
 
 /** What the button says that goes on. */
@@ -77,6 +83,6 @@ export function endPage(match: Match, series: Series, { again, leave, shut }: Wa
     series.rounds > 1 ? h('p', { class: 'score' }, scoreOf(series, state.players[match.me].team)) : '',
     h('p', {}, `${fallen} castle fell after ${Math.floor(state.tick / 1200)} minutes and ${Math.floor((state.tick / 20) % 60)} seconds.`),
     hourOf(state.tick) === 'crumble' ? h('p', {}, `Both castles had been crumbling since minute ${TWILIGHT.crumbles}, equally fast. The one with less health left falls first.`) : '',
-    h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ledger(match, match.me), ledger(match, 1 - match.me)),
+    h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ...seatsInOrder(match).map((seat) => ledger(match, seat))),
     h('div', { class: 'go' }, h('button', { class: 'primary', onclick: go(again) }, onwards(series)), h('button', { onclick: go(leave) }, 'To the title'))), { width: '760px', onClose: () => next() });
 }

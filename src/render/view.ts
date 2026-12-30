@@ -9,9 +9,11 @@ import { Army, type Spot } from './army';
 import { Bars, Shades } from './bars';
 import { FieldCamera } from './camera';
 import { Effects } from './effects';
+import { type Ghost, Ghosts } from './ghosts';
 import { Ground } from './ground';
 import { type Looks, TEAM_COLORS } from './looks';
-import { MID_X, MID_Z } from './place';
+import type { Board } from '../data/board';
+import { board, MID_X, MID_Z, setBoard } from './place';
 import { portraits } from './portraits';
 import { Scenery } from './scenery';
 import './shadowEdge';
@@ -20,12 +22,11 @@ import { Sparks } from './sparks';
 import { Structures, styled, teamMaterial } from './structures';
 
 const HAZE = new THREE.Color('#b5cfc0'), DUSK = new THREE.Color('#d08a63'), SUN = new THREE.Color('#ffe9c2'), LOW_SUN = new THREE.Color('#ff9a52');
-const GOOD = new THREE.Color('#8dff9a'), BAD = new THREE.Color('#ff5a4a'), BUILDING_BAR = new THREE.Color('#ffd24a');
+const GOOD = new THREE.Color('#8dff9a'), PARTNER = new THREE.Color('#d9f7ff'), BUILDING_BAR = new THREE.Color('#ffd24a');
 const RATIO: Record<Settings['quality'], number> = { low: 1, medium: 1.5, high: 2 };
 
-/** A building that the player is about to place. */
-export interface Ghost { kind: string; faction: string; x: number; y: number; fits: boolean }
-export interface Frame { dt: number; /** How fast the match goes; 0 in a pause. */ pace: number; alpha: number; side: number; ghost: Ghost | null; /** Where a rescue would strike. */ aim: { x: number; y: number; radius: number } | null; selected: number | null }
+export type { Ghost };
+export interface Frame { dt: number; /** How fast the match goes; 0 in a pause. */ pace: number; alpha: number; side: number; ghost: Ghost | null; /** What was ordered and does not stand yet. */ orders: readonly Ghost[]; /** Whose buildings get a mark: those of partners. */ partner: (owner: number) => boolean; /** Where a rescue would strike. */ aim: { x: number; y: number; radius: number } | null; selected: number | null }
 
 /** How far a tower would shoot from there. */
 function reachOf({ kind, x, y }: Ghost): Frame['aim'] {
@@ -40,8 +41,9 @@ export class View {
   private readonly scene = new THREE.Scene();
   private readonly sun = new THREE.DirectionalLight(SUN, 3);
   private readonly sky = new THREE.HemisphereLight('#bcdcff', '#6f7f3c', 2);
-  private readonly ground = new Ground();
-  private readonly scenery = new Scenery();
+  private readonly lands = new Map<Board, { ground: Ground; scenery: Scenery }>();
+  private ground!: Ground;
+  private scenery!: Scenery;
   private readonly army: Army;
   private readonly structures: Structures;
   private readonly bars = new Bars(this.scene);
@@ -49,7 +51,7 @@ export class View {
   private readonly sparks = new Sparks(this.scene);
   private readonly shots: Shots;
   private readonly effects: Effects;
-  private readonly ghost: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly ghosts: Ghosts;
   private readonly circle: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly tints = TEAM_COLORS.map((c) => new THREE.Color(c));
   private settings: Settings | null = null;
@@ -70,13 +72,32 @@ export class View {
     this.structures = new Structures(this.scene);
     this.shots = new Shots(this.scene, looks, this.sparks, (kind) => (BUILDINGS[kind] ? this.structures.heightOf(kind) * 0.85 : this.army.heightOf(kind)));
     this.effects = new Effects(this.scene, this.sparks, (id) => this.heightAt(id));
-    this.ghost = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }));
     this.circle = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
     this.circle.renderOrder = 8;
-    this.scene.add(this.ground.mesh, this.scenery.root, this.ghost, this.circle);
+    this.ghosts = new Ghosts(({ kind, faction }) => this.structures.shape(styled(kind, faction)));
+    this.scene.add(this.circle, this.ghosts.root);
+    this.layOut(board);
     this.resize();
     addEventListener('resize', () => this.resize());
   }
+
+  /** Shows the field of this board. Each is made once and then kept. */
+  layOut(next: Board): void {
+    setBoard(next);
+    let land = this.lands.get(next);
+    if (!land) {
+      this.lands.set(next, (land = { ground: new Ground(), scenery: new Scenery() }));
+      this.scene.add(land.ground.mesh, land.scenery.root);
+    }
+    for (const { ground, scenery } of this.lands.values()) ground.mesh.visible = scenery.root.visible = ground === land.ground;
+    Object.assign(this, land);
+    Object.assign(this.sun.shadow.camera, { top: MID_Z + 24, bottom: -MID_Z - 24 });
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.shadowsFor = 0.3;
+  }
+
+  /** Somebody shows a place on the board. */
+  ping(x: number, y: number): void { this.effects.ping(x, y, PARTNER); }
 
   private addSun(): void {
     this.sun.position.set(-26, 38, 16);
@@ -173,12 +194,15 @@ export class View {
   }
 
   /** Bars, shade and rings. */
-  private mark(buildings: Building[], { selected }: Frame): void {
+  private mark(buildings: Building[], { selected, partner }: Frame): void {
     this.bars.begin();
     this.shades.begin();
     this.heights.clear();
     for (const spot of this.army.spots) this.markUnit(spot, spot.unit.id === selected);
-    for (const b of buildings) this.markBuilding(b, b.id === selected);
+    for (const b of buildings) {
+      this.markBuilding(b, b.id === selected);
+      if (b.kind !== 'castle' && partner(b.owner)) this.shades.add(b.x - MID_X, 0.05, b.y - MID_Z, b.half * 1.25, PARTNER, 0.5);
+    }
     this.bars.end();
     this.shades.end();
   }
@@ -195,23 +219,15 @@ export class View {
     if (barred) this.bars.add(b.x - MID_X, this.structures.heightAt(b) + 0.5, b.y - MID_Z, b.half * 1.6, b.hp / b.most, growing ? BUILDING_BAR : this.tints[b.team]);
   }
 
-  private showPlans({ ghost, aim, side, selected, dt }: Frame): void {
+  private showPlans({ ghost, orders, aim, side, selected, dt }: Frame): void {
     this.ground.setGrid(ghost, side, dt);
-    this.ghost.visible = ghost !== null;
-    if (ghost) this.showGhost(ghost, side);
+    this.ghosts.show(ghost, orders, side);
     const ring = aim ?? (ghost && reachOf(ghost));
     this.circle.visible = ring !== null && selected !== -1;
     if (!ring) return;
     this.circle.position.set(ring.x - MID_X, 0.1, ring.y - MID_Z);
     this.circle.scale.setScalar(ring.radius);
     this.circle.material.color = aim ? BUILDING_BAR : GOOD;
-  }
-
-  private showGhost({ kind, faction, x, y, fits }: Ghost, side: number): void {
-    this.ghost.geometry = this.structures.shape(styled(kind, faction));
-    this.ghost.position.set(x - MID_X, 0, y - MID_Z);
-    this.ghost.rotation.y = side === 0 ? 0 : Math.PI;
-    this.ghost.material.color = fits ? GOOD : BAD;
   }
 
   /** The sun goes down when castles begin to weaken. */

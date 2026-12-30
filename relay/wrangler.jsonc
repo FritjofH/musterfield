@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "musterfield-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+  "exports": { "GameRoom": { "type": "durable-object", "storage": "sqlite" } },
+  // Asks per minute from one address: enough for a few people behind the same router. Creating rooms is stricter.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CREATE", "namespace_id": "2002", "simple": { "limit": 6, "period": 60 } }
+  ],
+  // No second public address for every upload.
+  "preview_urls": false,
+  // Only errors, as codes (src/faults.ts). A log of every request would hold the addresses of players.
+  "observability": { "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
+  // The only page that may use the relay, besides localhost.
+  "vars": { "PAGE": "https://fritjofh.github.io", "LOCAL": "" }
+}

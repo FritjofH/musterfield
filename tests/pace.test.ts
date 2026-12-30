@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Match } from '../src/match';
+import { LocalMatch } from '../src/match';
 import { rateFor } from '../src/pacer';
 
-const match = () => new Match({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'kingdom' }], bots: [null, 'hard'] });
+const match = () => new LocalMatch({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'kingdom' }], bots: [null, 'hard'] });
 
 describe('animations', () => {
   it('keep up with the speed of the match', () => {

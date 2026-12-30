@@ -5,7 +5,7 @@ import { ANY, PLAIN, SAME, type Start } from '../variants';
 import { h } from './dom';
 
 type Option<T> = [value: T, name: string, text?: string];
-const LEVELS: Option<StyleName>[] = [
+export const LEVELS: Option<StyleName>[] = [
   ['easy', 'Squire', 'Builds slowly and does not look at what you send.'], ['normal', 'Captain', 'A sound economy, and answers you now and then.'], ['hard', 'Warlord', 'Counters what you build and saves its rescue for the right moment.'],
 ];
 
@@ -22,7 +22,7 @@ function remembered(): Start {
 const isNew = () => { try { return localStorage.getItem(REMEMBERED) === null; } catch { return false; } };
 function remember(start: Start): void { try { localStorage.setItem(REMEMBERED, JSON.stringify(start)); } catch { /* It is only asked again. */ } }
 
-export interface TitleWays { play(start: Start): void; learn(start: Start): void; watch(): void; roster(faction: string): void; help(): void }
+export interface TitleWays { play(start: Start): void; /** Null where this copy of the game knows no relay. */ online: (() => void) | null; learn(start: Start): void; watch(): void; roster(faction: string): void; help(): void }
 
 /** The first page: whom to play, against what, and by which rules. */
 export function titlePage(ways: TitleWays): HTMLElement {
@@ -46,7 +46,7 @@ function choices(start: Start, set: (change: Partial<Start>) => void): HTMLEleme
   ];
 }
 
-const option = (name: string, chosen: boolean, onclick: () => void, title = '', text = '') => h('button', { class: chosen ? 'chosen' : '', 'aria-pressed': String(chosen), title, onclick }, h('b', {}, name), text && h('small', {}, text));
+export const option = (name: string, chosen: boolean, onclick: () => void, title = '', text = '') => h('button', { class: chosen ? 'chosen' : '', 'aria-pressed': String(chosen), title, onclick }, h('b', {}, name), text && h('small', {}, text));
 
 /** A row of which one is chosen. Those that need explaining are wide; mere names lie close. */
 function choice<T extends string>(legend: string, about: string, options: Option<T>[], now: T, set: (value: T) => void): HTMLElement {
@@ -54,8 +54,8 @@ function choice<T extends string>(legend: string, about: string, options: Option
   return h('fieldset', {}, h('legend', {}, legend), h('div', { class: wide ? 'choices' : 'names' }, ...options.map(([value, name, text]) => option(name, now === value, () => set(value), '', text))), about && h('p', { class: 'dim about' }, about));
 }
 
-function buttons({ play, learn, watch, roster, help }: TitleWays, start: Start, fresh: boolean): HTMLElement {
+function buttons({ play, online, learn, watch, roster, help }: TitleWays, start: Start, fresh: boolean): HTMLElement {
   const go = (way: (start: Start) => void) => () => { remember(start); way(start); };
   const guided = h('button', { class: fresh ? 'primary' : '', onclick: go(learn) }, 'Guided first match'), battle = h('button', { class: fresh ? '' : 'primary', onclick: go(play) }, 'To battle');
-  return h('div', { class: 'go' }, ...(fresh ? [guided, battle] : [battle, guided]), h('button', { onclick: () => roster(start.mine in FACTIONS ? start.mine : PLAIN.mine) }, 'See the factions'), h('button', { onclick: help }, 'How to play'), h('button', { onclick: watch }, 'Watch two bots'));
+  return h('div', { class: 'go' }, ...(fresh ? [guided, battle] : [battle, guided]), online && h('button', { onclick: online }, 'Play online'), h('button', { onclick: () => roster(start.mine in FACTIONS ? start.mine : PLAIN.mine) }, 'See the factions'), h('button', { onclick: help }, 'How to play'), h('button', { onclick: watch }, 'Watch two bots'));
 }

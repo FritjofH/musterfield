@@ -25,6 +25,8 @@ export interface Rules { rich: boolean; legends: boolean }
 
 export interface Player {
   team: number;
+  /** Whether a person plays here who has not given up. */
+  person: boolean;
   faction: string;
   gold: number;
   timber: number;

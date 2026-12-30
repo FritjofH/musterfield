@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Match } from '../src/match';
+import { LocalMatch } from '../src/match';
 import type { StyleName } from '../src/sim/bots/styles';
 import { newBuilding } from '../src/sim/build';
 import { Inspector } from '../src/ui/inspector';
@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 const open = (bots: (StyleName | null)[] = [null, 'easy'], series = new Series(1)) => {
-  const match = new Match({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'undead' }], bots }), ways = { again: vi.fn(), leave: vi.fn(), shut: vi.fn() };
+  const match = new LocalMatch({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'undead' }], bots }), ways = { again: vi.fn(), leave: vi.fn(), shut: vi.fn() };
   match.game.state.winner = 0;
   endPage(match, series, ways);
   return { match, ways, click: (text: string) => ui.find(text)!.dispatchEvent(new Event('click')) };

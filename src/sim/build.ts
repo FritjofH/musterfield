@@ -66,9 +66,12 @@ function pay(player: Player, kind: string): void {
   if (unit) player.timber += Math.round(gold * (role === 'siege' ? 0.75 : 1));
 }
 
+/** Why a player cannot build this here and now, or null. */
+export const whyNotBuild = (w: World, owner: number, { kind, x, y }: Spot & { kind: string }): string | null =>
+  (mayBuild(w.state.players[owner], kind) ? null : 'You cannot build that.') ?? whyNotYet(w.state, owner, kind) ?? whyNotHere(w, owner, x, y);
+
 export function build(w: World, owner: number, { kind, x, y }: Spot & { kind: string }): string | null {
-  const player = w.state.players[owner];
-  const no = (mayBuild(player, kind) ? null : 'You cannot build that.') ?? whyNotYet(w.state, owner, kind) ?? whyNotHere(w, owner, x, y);
+  const player = w.state.players[owner], no = whyNotBuild(w, owner, { kind, x, y });
   if (no) return no;
   pay(player, kind);
   w.addBuilding(newBuilding({ id: w.id(), owner, team: player.team, kind, x, y, half: w.board.plot / 2 }));

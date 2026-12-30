@@ -7,6 +7,7 @@ import type { Game } from '../sim/game';
 import { type Building, isBuilding, type Unit } from '../sim/state';
 import { attackRows, buildingRows, priceOf, unitRows } from './describe';
 import { h } from './dom';
+import { playerName } from './sides';
 
 export interface InspectorActions { upgrade(id: number, kind: string): void; sell(id: number): void; close(): void }
 
@@ -18,14 +19,29 @@ export class Inspector {
   constructor(private readonly actions: InspectorActions) {}
 
   update(match: Match, selected: number | null, kind: string | null): void {
-    const { game } = match, me = match.watching ? null : match.me;
-    const body = selected === null ? undefined : game.world.byId.get(selected);
-    const never = kind && me !== null ? whyNever(game.state, me, kind) : null, key = kind ? `${kind}${never}` : (body ? `${body.id}${body.kind}${Math.ceil(body.hp)}${isBuilding(body) ? `${Math.ceil(body.timer / TICKS)}${body.building > 0}${body.statuses.length}${this.poor(game, me, body)}` : ''}` : '');
+    const me = match.watching ? null : match.me, body = selected === null ? undefined : match.game.world.byId.get(selected);
+    if (kind) this.card(match.game, me, kind);
+    else if (!body) this.fill('', () => []);
+    else if (isBuilding(body)) this.fill(this.keyOf(match.game, me, body), () => this.building(match, me, body));
+    else this.fill(`${body.id}${body.kind}${Math.ceil(body.hp)}`, () => this.unit(body));
+  }
+
+  /** Draws only when something has changed. */
+  private fill(key: string, draw: () => HTMLElement[]): void {
     if (key === this.key) return;
     this.key = key;
     this.root.hidden = key === '';
-    if (kind) this.root.replaceChildren(h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...(never ? [h('div', { class: 'no' }, never)] : []), ...buildingRows(kind));
-    else if (body) this.root.replaceChildren(...(isBuilding(body) ? this.building(game, me, body) : this.unit(body)));
+    this.root.replaceChildren(...draw());
+  }
+
+  /** A kind of building in the menu. */
+  private card(game: Game, me: number | null, kind: string): void {
+    const never = me === null ? null : whyNever(game.state, me, kind);
+    this.fill(`${kind}${never}`, () => [h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...(never ? [h('div', { class: 'no' }, never)] : []), ...buildingRows(kind)]);
+  }
+
+  private keyOf(game: Game, me: number | null, b: Building): string {
+    return [b.id, b.kind, Math.ceil(b.hp), Math.ceil(b.timer / TICKS), b.building > 0, b.statuses.length, this.poor(game, me, b)].join();
   }
 
   private poor(game: Game, me: number | null, b: Building): string { return me === null ? '' : (BUILDINGS[b.kind].upgrades ?? []).map((u) => whyNotYet(game.state, me, u, b)).join(); }
@@ -39,19 +55,33 @@ export class Inspector {
     return [this.head(def.name, unit.team), h('p', { class: 'dim' }, def.text), ...unitRows(def, unit.hp, unit.most)];
   }
 
-  private building(game: Game, me: number | null, b: Building): HTMLElement[] {
-    const def = BUILDINGS[b.kind], mine = b.owner === me && b.kind !== 'castle';
+  private building(match: Match, me: number | null, b: Building): HTMLElement[] {
+    const def = BUILDINGS[b.kind];
     return [
-      this.head(def.name, b.team), h('div', { class: 'dim' }, `${Math.ceil(b.hp)} / ${b.most} health`, b.building > 0 ? ' · being built' : ''),
+      this.head(def.name, b.team), ...builderOf(match, b), h('div', { class: 'dim' }, `${Math.ceil(b.hp)} / ${b.most} health`, b.building > 0 ? ' · being built' : ''),
       ...(b.kind === 'castle' ? [h('p', { class: 'dim' }, def.text), ...attackRows(def.attack!)] : buildingRows(b.kind)),
       ...(b.statuses.some((s) => s.kind === 'stun') ? [h('div', { class: 'bad' }, 'Locked in ice: does nothing for now')] : []),
-      ...(def.unit && b.building === 0 ? [h('div', { class: 'next' }, `${def.or ? 'Next soldier' : `Next ${UNITS[def.unit].name}`} in ${Math.ceil(b.timer / TICKS)} s`)] : []),
-      ...(mine ? [h('div', { class: 'deeds' }, ...(def.upgrades ?? []).map((u, i) => this.upgrade(game, b, u, i)), h('button', { onclick: () => this.actions.sell(b.id) }, `Sell for ${Math.floor(b.gold * SELL_SHARE)} `, h('kbd', {}, 'X')))] : []),
+      ...nextOf(b), ...(b.owner === me && b.kind !== 'castle' ? [this.deeds(match.game, b)] : []),
     ];
+  }
+
+  private deeds(game: Game, b: Building): HTMLElement {
+    return h('div', { class: 'deeds' }, ...(BUILDINGS[b.kind].upgrades ?? []).map((u, i) => this.upgrade(game, b, u, i)), h('button', { onclick: () => this.actions.sell(b.id) }, `Sell for ${Math.floor(b.gold * SELL_SHARE)} `, h('kbd', {}, 'X')));
   }
 
   private upgrade(game: Game, b: Building, kind: string, i: number): HTMLElement {
     const { unit, name, text } = BUILDINGS[kind], no = b.building > 0 ? 'It is still being built.' : whyNotYet(game.state, b.owner, kind, b);
     return h('button', { class: 'primary', disabled: no !== null, title: no ?? text, onclick: () => this.actions.upgrade(b.id, kind) }, `${unit ? UNITS[unit].name : name} `, priceOf(kind), h('kbd', {}, ['U', 'I'][i] ?? ''), h('small', { class: no ? 'no' : '' }, no ?? text));
   }
+}
+
+/** With partners it matters whose a building is. */
+function builderOf(match: Match, { kind, owner }: Building): HTMLElement[] {
+  if (match.setup.seats.length <= 2 || kind === 'castle') return [];
+  return [h('div', { class: 'dim' }, `Built by ${owner === match.me && !match.watching ? 'you' : playerName(match, owner)}`)];
+}
+
+function nextOf({ kind, building, timer }: Building): HTMLElement[] {
+  const { unit, or } = BUILDINGS[kind];
+  return unit && building === 0 ? [h('div', { class: 'next' }, `${or ? 'Next soldier' : `Next ${UNITS[unit].name}`} in ${Math.ceil(timer / TICKS)} s`)] : [];
 }

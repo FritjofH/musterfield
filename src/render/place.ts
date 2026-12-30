@@ -1,8 +1,12 @@
 import { type Board, PLAINS } from '../data/board';
 
-/** The board lies in the middle of the scene: x to the right, y of the board toward the camera. */
-export const board: Board = PLAINS;
-export const MID_X = board.width / 2, MID_Z = board.height / 2;
+/** The board of the match that is shown. It lies in the middle of the scene: x to the right, y of the board toward the camera. Everyone who imports these sees them change. */
+export let board: Board = PLAINS, MID_X = board.width / 2, MID_Z = board.height / 2;
+export function setBoard(next: Board): void {
+  board = next;
+  MID_X = next.width / 2;
+  MID_Z = next.height / 2;
+}
 
 export const TURN = Math.PI * 2;
 /** The angle that turns something facing +x toward (x, y) on the board. */

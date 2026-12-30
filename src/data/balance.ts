@@ -40,6 +40,8 @@ export const CASTLE: BuildingDef = {
   gold: 0, timber: 0, yields: 0, hp: 20000, armor: 5, buildTime: 0,
   attack: { type: 'chaos', damage: [190, 240], cooldown: 1, range: 8, hits: { ground: true, air: true }, shot: 16 }, traits: CASTLE_SPLASH,
 };
+/** How much more health a castle has for each further player of its team. */
+export const CASTLE_SHARED = 0.6;
 export const CASTLE_REGEN = 0.5;
 
 export const TREASURY: BuildingDef = {

@@ -9,9 +9,9 @@ export interface BotSeat { faction: string; style: StyleName | Style }
 /** No match may last longer than this; the twilight ends them all well before. */
 export const LONGEST = 30 * 60 * 20;
 
-/** Lets bots play one match to its end, one per team. Throws when a rule breaks or the match never ends. */
-export function autoplay(seed: number, seats: [BotSeat, BotSeat], checkEvery = 100, until = LONGEST, seen: (game: Game) => void = () => {}, rules: Setup['rules'] = {}): Game {
-  const game = Game.start({ seed, seats: seats.map(({ faction }, team) => ({ team, faction })), rules }), bots = seats.map(({ style }, i) => new Bot(game, i, style));
+/** Lets bots play one match to its end, one or two per team, in turn left and right. Throws when a rule breaks or the match never ends. */
+export function autoplay(seed: number, seats: BotSeat[], checkEvery = 100, until = LONGEST, seen: (game: Game) => void = () => {}, rules: Setup['rules'] = {}): Game {
+  const game = Game.start({ seed, seats: seats.map(({ faction }, i) => ({ team: i % 2, faction })), rules }), bots = seats.map(({ style }, i) => new Bot(game, i, style));
   while (game.state.winner === null && game.state.tick < until) {
     // All of them think before anybody acts, so that no bot can answer a move of the same moment.
     const moves = bots.map((bot) => bot.move());

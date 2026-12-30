@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest';
 import { BUILDINGS, FACTIONS } from '../src/factions';
 import { answerOf, Guide } from '../src/guide';
-import { Match } from '../src/match';
+import { LocalMatch } from '../src/match';
 import { SENT, rivals } from '../src/ui/rivals';
 import { familyOf } from '../src/ui/roster';
 
-const begin = (faction = 'kingdom') => new Match({ seed: 9, seats: [{ team: 0, faction }, { team: 1, faction: 'kingdom' }], bots: [null, 'easy'] });
+const begin = (faction = 'kingdom') => new LocalMatch({ seed: 9, seats: [{ team: 0, faction }, { team: 1, faction: 'kingdom' }], bots: [null, 'easy'] });
 
 /** Does what the guide asks, as a player would, and returns every text on the way. */
-function follow(match: Match, limit = 20 * 60 * 8): { texts: string[]; guide: Guide } {
+function follow(match: LocalMatch, limit = 20 * 60 * 8): { texts: string[]; guide: Guide } {
   const guide = new Guide(), texts: string[] = [], { state } = match.game;
   let held: string | null = null, selected: number | null = null, y = 7;
   const mine = () => state.buildings.filter((b) => b.owner === 0 && b.kind !== 'castle');
