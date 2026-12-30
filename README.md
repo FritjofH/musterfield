@@ -32,7 +32,7 @@ Every browser plays the same match, and only commands go over the network. A sma
 
 - `relay/src/room.ts` holds the rules of a room without any network, `src/net/lockstep.ts` one copy of a match, `src/net/session.ts` ties both to the page.
 - A number made from the rules when the page is built tells whether players have the same version. Every 15 seconds the copies are compared; one that differs plays the match again from the commands.
-- The button "Play online" only shows where a relay is known: while developing, or in a page that was built with `VITE_RELAY=https://…`.
+- The button "Play online" only shows where a relay is known: while developing, or in a page that was built with `VITE_RELAY=https://…`, as `.github/workflows/pages.yml` does. `npm run deploy` in `relay` puts a new relay online.
 - `node tools/pairs.mjs 100` plays two against two between bots, and tells how long that takes and how many soldiers there are.
 - The relay keeps the name a player picks, a random key and the commands, for a day. No accounts, and no addresses in its log.
 
