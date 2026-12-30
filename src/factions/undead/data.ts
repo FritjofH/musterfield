@@ -21,7 +21,7 @@ const units: Record<string, UnitDef> = {
   },
   gravecaller: {
     name: 'Gravecaller', text: 'Raises the fallen of both sides as skeletons. Fragile when caught.', role: 'caster',
-    hp: 286, regen: 0.5, mana: { most: 150, start: 80, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.7, radius: 0.32, bounty: 7,
+    hp: 286, regen: 0.5, mana: { most: 150, start: 80, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.7, radius: 0.42, bounty: 7,
     attack: { type: 'magic', damage: [49, 57], cooldown: 1.6, range: 4.5, hits: ALL, shot: 12 },
     traits: { spells: [{ name: 'Call the Fallen', cooldown: 24, mana: 40, range: 6, aim: 'corpse', raise: 'risenBones' }] },
   },
@@ -31,7 +31,7 @@ const units: Record<string, UnitDef> = {
   },
   wailer: {
     name: 'Wailer', text: 'A weeping ghost that slows and weakens enemies. Few attacks hurt it much.', role: 'support',
-    hp: 440, regen: 0.5, mana: { most: 140, start: 60, regen: 2.5 }, armor: 2, armorType: 'divine', speed: 2.7, radius: 0.32, bounty: 11,
+    hp: 440, regen: 0.5, mana: { most: 140, start: 60, regen: 2.5 }, armor: 2, armorType: 'divine', speed: 2.7, radius: 0.42, bounty: 11,
     attack: { type: 'magic', damage: [70, 83], cooldown: 1.6, range: 4, hits: ALL, shot: 11 },
     traits: { auras: [{ radius: 4.5, side: 'enemy', kind: 'power', value: -0.15 }], spells: [{ name: 'Lament', cooldown: 10, mana: 30, range: 6, aim: 'enemy', radius: 1.8, inflict: [{ kind: 'slow', value: 0.3, seconds: 7 }] }] },
   },
@@ -47,7 +47,7 @@ const units: Record<string, UnitDef> = {
   },
   charnelGiant: {
     name: 'Charnel Giant', text: 'Smashes buildings with its fists. Must walk right up to them.', role: 'siege',
-    hp: 1113, regen: 1, armor: 5, armorType: 'medium', speed: 2.7, radius: 0.55, bounty: 12, attack: melee('siege', [126, 180], 1.75),
+    hp: 1113, regen: 1, armor: 5, armorType: 'medium', speed: 2.7, radius: 0.61, bounty: 12, attack: melee('siege', [126, 180], 1.75),
     traits: { raze: 1.2, procs: [{ chance: 0.25, damage: 77, radius: 1.8 }] },
   },
   barrowWyrm: {
@@ -58,13 +58,13 @@ const units: Record<string, UnitDef> = {
   },
   boneLord: {
     name: 'Bone Lord', text: 'Raises the fallen two at a time.', role: 'caster',
-    hp: 430, regen: 1, mana: { most: 200, start: 100, regen: 3 }, armor: 2, armorType: 'unarmored', speed: 2.6, radius: 0.34, bounty: 14,
+    hp: 430, regen: 1, mana: { most: 200, start: 100, regen: 3 }, armor: 2, armorType: 'unarmored', speed: 2.6, radius: 0.51, bounty: 14,
     attack: { type: 'magic', damage: [50, 58], cooldown: 1.8, range: 5, hits: ALL, shot: 12 },
     traits: { spells: [{ name: 'Raise', cooldown: 14, mana: 45, range: 7, aim: 'corpse', raise: 'risenBones' }, { name: 'Raise', cooldown: 14, mana: 45, range: 7, aim: 'corpse', raise: 'risenBones' }] },
   },
   paleKing: {
     name: 'Pale King', text: 'A legend that death obeys. It takes lives with a glance and keeps the bones.', role: 'caster',
-    hp: 1900, regen: 5, mana: { most: 400, start: 250, regen: 8 }, armor: 8, armorType: 'unarmored', speed: 2.8, radius: 0.5, bounty: 60,
+    hp: 1900, regen: 5, mana: { most: 400, start: 250, regen: 8 }, armor: 8, armorType: 'unarmored', speed: 2.8, radius: 0.54, bounty: 60,
     attack: { type: 'magic', damage: [120, 135], cooldown: 1.6, range: 5.5, hits: ALL, shot: 13 },
     traits: { legend: true, guard: { spell: 0.4 }, steady: 0.5, leech: 0.3, procs: [{ chance: 0.15, kills: true }], spells: [{ name: 'Raise', cooldown: 6, mana: 40, range: 8, aim: 'corpse', raise: 'risenBones' }] },
   },

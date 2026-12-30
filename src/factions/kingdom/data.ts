@@ -59,7 +59,7 @@ const units: Record<string, UnitDef> = {
   },
   dawnChampion: {
     name: 'Dawn Champion', text: 'A legend in gold. Nobody near it falls for good.', role: 'support',
-    hp: 2600, regen: 4, mana: { most: 200, start: 100, regen: 5 }, armor: 11, armorType: 'heavy', speed: 3, radius: 0.55, bounty: 60, attack: melee('hero', [130, 160], 1.5),
+    hp: 2600, regen: 4, mana: { most: 200, start: 100, regen: 5 }, armor: 11, armorType: 'heavy', speed: 3, radius: 0.59, bounty: 60, attack: melee('hero', [130, 160], 1.5),
     traits: {
       legend: true, guard: { spell: 0.4 }, steady: 0.5, cleave: { radius: 1.8, share: 0.4 }, procs: [{ chance: 0.4, damage: 100, inflict: [{ kind: 'stun', value: 1, seconds: 2 }] }],
       auras: [{ radius: 4.5, side: 'ally', kind: 'armor', value: 5 }], spells: [{ name: 'Recall', cooldown: 8, mana: 40, range: 8, aim: 'corpse', raise: 'ally' }],

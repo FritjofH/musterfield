@@ -8,12 +8,12 @@ const freeze = (seconds: number): Inflict => ({ kind: 'stun', value: 1, seconds 
 const units: Record<string, UnitDef> = {
   snowWolf: {
     name: 'Snow Wolf', text: 'Cheap and fast, first at the enemy. Its bite slows, but it dies quickly.', role: 'melee',
-    hp: 609, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.3, radius: 0.34, bounty: 4, attack: melee('normal', [52, 69], 1.4),
+    hp: 609, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.3, radius: 0.37, bounty: 4, attack: melee('normal', [52, 69], 1.4),
     traits: { crit: { chance: 0.1, times: 1.5 }, procs: [{ chance: 0.15, inflict: [chill(0.25, 2)] }] },
   },
   rimehorn: {
     name: 'Rimehorn', text: 'A heavy ox with no weak spot that stuns those it rams. Cannot reach flyers.', role: 'melee',
-    hp: 1103, regen: 0.5, armor: 5, armorType: 'unarmored', speed: 3, radius: 0.45, bounty: 9, attack: melee('normal', [84, 101], 1.5),
+    hp: 1103, regen: 0.5, armor: 5, armorType: 'unarmored', speed: 3, radius: 0.53, bounty: 9, attack: melee('normal', [84, 101], 1.5),
     traits: { cleave: { radius: 1.75, share: 0.25 }, procs: [{ chance: 0.08, inflict: [freeze(1.2)] }] },
   },
   axeThrower: {
@@ -34,7 +34,7 @@ const units: Record<string, UnitDef> = {
   },
   winterWitch: {
     name: 'Winter Witch', text: 'Buries whole groups under frost. Costly, and lost when anything reaches her.', role: 'caster',
-    hp: 373, regen: 1.25, mana: { most: 240, start: 120, regen: 4 }, armor: 2, armorType: 'unarmored', speed: 2.8, radius: 0.32, bounty: 12,
+    hp: 373, regen: 1.25, mana: { most: 240, start: 120, regen: 4 }, armor: 2, armorType: 'unarmored', speed: 2.8, radius: 0.35, bounty: 12,
     attack: { type: 'magic', damage: [41, 52], cooldown: 1.7, range: 5, hits: ALL, shot: 12 },
     traits: { procs: [{ chance: 0.1, damage: 21, inflict: [freeze(2)] }], spells: [{ name: 'Whiteout', cooldown: 11, mana: 60, range: 6, aim: 'enemy', radius: 2, damage: 87, inflict: [chill(0.3, 4)] }] },
   },
@@ -45,7 +45,7 @@ const units: Record<string, UnitDef> = {
   },
   iceBallista: {
     name: 'Ice Ballista', text: 'Breaks buildings from afar, and at times freezes them shut. Helpless up close.', role: 'siege',
-    hp: 235, regen: 0.25, armor: 0, armorType: 'light', speed: 2.5, radius: 0.5, bounty: 7,
+    hp: 235, regen: 0.25, armor: 0, armorType: 'light', speed: 2.5, radius: 0.54, bounty: 7,
     attack: { type: 'siege', damage: [42, 51], cooldown: 3.5, range: 9, least: 2.5, hits: GROUND, shot: 13 },
     traits: { splash: { full: 0.3, half: 0.9, quarter: 1.6, halfShare: 0.5, quarterShare: 0.2 }, raze: 1.2, procs: [{ chance: 0.15, inflict: [freeze(2.5)] }] },
   },
@@ -57,7 +57,7 @@ const units: Record<string, UnitDef> = {
   },
   frostGiant: {
     name: 'Frost Giant', text: 'Throws ice at two enemies at once, on the ground and in the air.', role: 'ranged',
-    hp: 1150, regen: 1, armor: 6, armorType: 'heavy', speed: 2.5, radius: 0.55, bounty: 17,
+    hp: 1150, regen: 1, armor: 6, armorType: 'heavy', speed: 2.5, radius: 0.62, bounty: 17,
     attack: { type: 'pierce', damage: [58, 68], cooldown: 1.2, range: 4, hits: ALL, shot: 13 }, traits: { multishot: 1, procs: [{ chance: 0.06, inflict: [freeze(2.5)] }] },
   },
   oldWinter: {

@@ -11,6 +11,10 @@ type Extra = NonNullable<BuildingLook['extras']>[number];
 /** A slim tower of white stone with a pointed roof. */
 const turret = (x: number, z: number, high: number, width = 0.42): Extra[] => [{ file: 'kenney-castle-kit/Models/GLB format/tower-square-mid-windows.glb', dyes: [{ to: '#d9dce4' }], at: [x, 0, z], width: width * 0.9 }, { file: 'kenney-castle-kit/Models/GLB format/tower-square-mid-windows.glb', dyes: [{ to: '#d9dce4' }], at: [x, high / 2, z], width: width * 0.9 }, roof(x, high, z, width * 1.5)];
 
+const GROUND = (name: string): Extra => own('kingdom-ground', name === 'castle' ? 4.4 : 1.98, [0, 0, 0], { Kerb: '#8d877c', Cobble: '#aca493', Flag: '#bcb5a5', Sett: '#978f80' });
+/** Every building stands on ground of its own, so that its loose pieces are one thing. */
+const grounded = (buildings: Looks['buildings'], own: RegExp): Looks['buildings'] => Object.fromEntries(Object.entries(buildings).map(([name, look]) => [name, own.test(name) ? look : { ...look, extras: [...(look.extras ?? []), GROUND(name)] }]));
+
 export const KINGDOM_LOOKS: Looks = {
   units: {
     militia: { file: KNIGHT, without: /Sword|Shield|Offhand|Cape|Helmet/, dyes: [{ part: /Body/, hue: [0.52, 0.72], to: 'team' }], holds: [wears('band'), { file: `${WEAPON}spear_A.gltf`, at: 'handslot.r' }], clips: { ...WARRIOR, attack: 'Melee_1H_Attack_Stab' }, height: 1.2, stride: 0.75 },
@@ -24,18 +28,18 @@ export const KINGDOM_LOOKS: Looks = {
     justicar: { file: KNIGHT, without: OWN, dyes: [{ part: /Cape/, to: 'team' }, { part: /Knight_(Body|Arm|Leg|Helmet)/, strong: [0, 0.3], to: '#f4f1ea' }, { part: /Knight/, strong: [0.3, 1], to: '#e8b840' }], holds: [crowned('halo'), drapes('mantle'), { file: `${WEAPON}shield_D.gltf`, at: 'handslot.l', dyes: [{ strong: [0.2, 1], to: 'team' }, { to: '#e8b840' }] }, { file: `${WEAPON}sword_G.gltf`, at: 'handslot.r', dyes: [{ strong: [0, 0.3], to: '#f4f1ea' }, { to: '#e8b840' }] }], clips: WARRIOR, height: 1.8, stride: 0.55 },
     dawnChampion: { file: KNIGHT, without: /Sword|Shield|Offhand|Cape/, triangles: 5200, dyes: [{ part: /Knight_(Body|Arm|Leg|Helmet)/, strong: [0, 0.3], to: '#ffc93c' }, { part: /Knight/, strong: [0.3, 1], to: '#fff4cf' }], holds: [crowned('dawncrown'), cape('cape', { Hem: '#ffd257' }), { file: 'own/wings.gltf', at: 'chest', size: 1.05, upright: [0, 0.2, -0.35], dyes: [{ material: /Tip/, to: 'team' }, { to: '#ffffff' }] }, { file: `${WEAPON}hammer_D.gltf`, at: 'handslot.r', size: 1.25, dyes: [{ strong: [0, 0.3], to: '#ffd257' }, { to: '#fff4cf' }] }], clips: { ...WARRIOR, attack: '2H_Melee_Attack_Chop' }, height: 2.45, stride: 0.45 },
   },
-  buildings: {
+  buildings: grounded({
     castle: { file: `${HEX}castle_blue.gltf`, dyes: BLUE, width: 4.3, triangles: 9000 },
     treasury: { file: `${HEX}market_blue.gltf`, dyes: BLUE, width: 1.95, extras: [{ file: 'quaternius-fantasy-rts/Resource_Gold_2.glb', width: 0.7, at: [0.6, 0, 0.6], triangles: 400 }] },
     musterHall: { file: `${HEX}barracks_blue.gltf`, dyes: BLUE, width: 1.95 }, shieldHall: { file: `${HEX}blacksmith_blue.gltf`, dyes: BLUE, width: 1.95 },
-    archeryYard: { file: `${HEX}archeryrange_blue.gltf`, dyes: BLUE, width: 1.95 }, falconry: { file: `${HEX}tavern_blue.gltf`, dyes: BLUE, width: 1.95, extras: [standard(-0.75, 0.8, 0.6)] },
+    archeryYard: { file: `${HEX}archeryrange_blue.gltf`, dyes: BLUE, width: 1.95 }, falconry: { file: `${HEX}tavern_blue.gltf`, dyes: BLUE, width: 1.95, extras: [standard(-0.75, 0.8, 0.8)] },
     siegeYard: { file: `${HEX}lumbermill_blue.gltf`, dyes: BLUE, width: 1.95 }, eyrie: { file: `${HEX}windmill_blue.gltf`, dyes: BLUE, width: 1.95 },
     priory: { file: `${HEX}church_blue.gltf`, dyes: BLUE, width: 1.95 }, spire: { file: `${HEX}tower_A_blue.gltf`, dyes: BLUE, width: 1.6, shot: 'fire' },
-    watchtower: { file: `${HEX}tower_B_blue.gltf`, dyes: BLUE, width: 1.6, shot: 'arrow' }, bombard: { file: `${HEX}tower_catapult_blue.gltf`, aims: true, dyes: BLUE, width: 1.7, turn: Math.PI / 2, extras: [standard(-0.7, 0.75, 0.55), standard(0.7, 0.75, 0.55)], shot: 'stone' },
+    watchtower: { file: `${HEX}tower_B_blue.gltf`, dyes: BLUE, width: 1.6, shot: 'arrow' }, bombard: { file: `${HEX}tower_catapult_blue.gltf`, aims: true, dyes: BLUE, width: 1.7, turn: Math.PI / 2, extras: [standard(-0.7, 0.75, 0.7), standard(0.7, 0.75, 0.7)], shot: 'stone' },
     chapterHouse: { file: `${HEX}church_blue.gltf`, dyes: BLUE, width: 1.55, extras: [...turret(-0.72, 0.5, 1.25), ...turret(0.72, 0.5, 1.25), own('sun', 0.62, [0, 1.62, 0.1]), standard(-0.7, -0.6, 0.7), standard(0.7, -0.6, 0.7)] },
     dawnSanctum: { file: `${HEX}church_blue.gltf`, dyes: [...BLUE, { strong: [0.25, 1], to: '#e6a82a' }, { to: '#dfe2ea' }], width: 1.6, extras: [...[-0.76, 0.76].flatMap((x) => [...turret(x, 0.62, 1.35, 0.44), ...turret(x, -0.62, 1.75, 0.44)]), own('dome', 0.72, [0, 1.55, -0.25]), own('sun', 1.15, [0, 1.75, 0.42])] },
     warHorn: { ...own('warhorn', 1.95, [0, 0, 0], WHITE), extras: [standard(-0.62, -0.62, 0.75), standard(0.62, -0.62, 0.75)] },
     reliquary: { ...own('reliquary', 1.9, [0, 0, 0], WHITE) },
     heroesHall: { ...own('pantheon', 1.75, [0, 0, 0], WHITE), extras: [own('greatcrown', 1.1, [0, 1.48, 0]), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => own('blade', 0.42, [x * 0.88, 0, z * 0.88])))] },
-  },
+  }, /^(warHorn|reliquary|heroesHall)$/),
 };

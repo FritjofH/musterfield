@@ -11,7 +11,7 @@ const units: Record<string, UnitDef> = {
   },
   spiritStag: {
     name: 'Spirit Stag', text: 'Hard to hit, and it weakens armour. Best against knights and other heavy soldiers.', role: 'melee',
-    hp: 768, regen: 1.6, armor: 5, armorType: 'light', speed: 3.4, radius: 0.44, bounty: 13, attack: melee('magic', [48, 77], 1),
+    hp: 768, regen: 1.6, armor: 5, armorType: 'light', speed: 3.4, radius: 0.48, bounty: 13, attack: melee('magic', [48, 77], 1),
     traits: { evade: 0.3, steady: 0.5, feast: 0.15, revenge: 200, procs: [{ chance: 1, inflict: [{ kind: 'armor', value: -4, seconds: 1.5 }] }] },
   },
   thornbow: {
@@ -38,7 +38,7 @@ const units: Record<string, UnitDef> = {
   },
   dewwing: {
     name: 'Dewwing', text: 'A flyer that heals its friends and drains mana. Archers bring it down.', role: 'air',
-    hp: 365, regen: 0.5, mana: { most: 200, start: 100, regen: 2 }, armor: 2, armorType: 'light', speed: 3.4, flying: true, radius: 0.42, bounty: 8, attack: afar('magic', [35, 43], 1.9, 3.75, 12),
+    hp: 365, regen: 0.5, mana: { most: 200, start: 100, regen: 2 }, armor: 2, armorType: 'light', speed: 3.4, flying: true, radius: 0.46, bounty: 8, attack: afar('magic', [35, 43], 1.9, 3.75, 12),
     traits: { manaBurn: { amount: 25, times: 1 }, spells: [{ name: 'Healing Dew', cooldown: 6, mana: 25, range: 4.5, aim: 'hurtAlly', heal: 100 }] },
   },
   sporeling: {
@@ -48,7 +48,7 @@ const units: Record<string, UnitDef> = {
   },
   moonArcher: {
     name: 'Moon Archer', text: 'A legend with a bow of moonlight. Five fall before one has heard the string.', role: 'ranged',
-    hp: 1750, regen: 4, armor: 5, armorType: 'light', speed: 3.1, radius: 0.42, bounty: 60,
+    hp: 1750, regen: 4, armor: 5, armorType: 'light', speed: 3.1, radius: 0.45, bounty: 60,
     attack: { type: 'pierce', damage: [80, 130], cooldown: 1, range: 5.5, hits: ALL, shot: 18 }, traits: { legend: true, guard: { spell: 0.4 }, steady: 0.5, multishot: 4, evade: 0.25 },
   },
 };

@@ -129,7 +129,8 @@ const UNITS: Record<string, Face[]> = {
   rumpcaps: [...toadstool([-0.06, 0, 0], 0.24, 0.5, [-0.14, -0.14]), ...toadstool([0.3, -0.06, 0.3], 0.16, 0.25, [0.14, 0], { top: 'Sulphur' })],
   /** Bark that has split along the flanks of a starved animal. */
   barkribs: [-0.55, -0.15, 0.25, 0.65].flatMap((z) => pair((s) => horn([[s * 0.12, 0.42, z], [s * 0.62, 0.05, z + 0.04], [s * 0.3, -0.52, z + 0.12]], 0.075, 0.03, 'Violet', 5, 4))),
-  prophetcap: [...cap(1.42, 0.85, 'Cloth', 13), ...lathe(8, [[0.62, -0.18], [0.5, 0.2]], 'Fungus'), ...circle(9, (i) => drop([0, 0.0, 1.28], 0.06 + (i % 3) * 0.02, 'Sulphur')), ...toadstool([-0.35, 0.74, -0.25], 0.3, 0.3, [-0.12, -0.1], { top: 'Sulphur' })],
+  /** Its cap has rotted through, which no other hat has. */
+  prophetcap: [...cap(1.42, 0.85, 'Cloth', 13), ...lathe(13, [[1.36, 0.02], [1.47, 0.12], [1.36, 0.26]], 'Sulphur'), ...[[0.5, 0.95, 0.2], [2.3, 0.85, 0.24], [3.9, 0.95, 0.18], [5.2, 0.7, 0.22]].flatMap(([a, r, size]) => [...lump([Math.sin(a) * r, 0.58, Math.cos(a) * r], [size * 1.35, size * 0.8, size * 1.35], 'Sulphur', 7), ...lump([Math.sin(a) * r * 1.04, 0.66, Math.cos(a) * r * 1.04], [size, size * 0.8, size], 'Plum', 7)]), ...lathe(8, [[0.62, -0.18], [0.5, 0.2]], 'Fungus'), ...circle(9, (i) => drop([0, 0.0, 1.28], 0.06 + (i % 3) * 0.02, 'Sulphur')), ...toadstool([-0.35, 0.74, -0.25], 0.3, 0.3, [-0.12, -0.1], { top: 'Sulphur' })],
   /** An open book whose pages glow, on the arm. */
   gospel: pair((s) => [...placed(plate([[-0.32, -0.42], [0.32, -0.42], [0.32, 0.42], [-0.32, 0.42]], 0.06, 'Sap'), { at: [s * 0.3, 0.04, 0], tip: -Math.PI / 2, roll: 0 }), ...placed(plate([[-0.27, -0.36], [0.27, -0.36], [0.27, 0.36], [-0.27, 0.36]], 0.07, 'Glow'), { at: [s * 0.3, 0.1, 0], tip: -Math.PI / 2 })]).map((f) => ({ ...f, corners: f.corners.map(([x, y, z]): P => [x, y + Math.abs(x) * 0.3, z]) })),
   prophetstole: shroud([[0.24, 0.16, 0.02], [0.64, -0.04, 0.05], [0.8, -0.62, 0.1]], 0.5, 12),

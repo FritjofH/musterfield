@@ -137,7 +137,7 @@ export const PARTS: Record<string, Face[]> = {
   /** Flames that rise around the legs. */
   pyre: [...circle(8, (i) => tongue([0, -0.45, 0.4], [0.05, 0.5 + (i % 2) * 0.35, 0.95], 0.3, 'Ember')), ...circle(6, (i) => tongue([0, -0.4, 0.3], [-0.05, 0.75 + (i % 2) * 0.3, 0.62], 0.28, 'Flame'), 0.3)],
   /** Lightning in all directions, so that from above it looks like a star. */
-  bolts: circle(5, () => [...zigzag([[0, 0.1, 0.5], [0.3, 0.2, 0.95], [-0.12, 0.25, 1.15], [0.24, 0.4, 1.65], [0, 0.45, 1.8], [0.08, 0.6, 2.3]], 0.17, 'Hot'), ...swirl(1.4, 0, 0.3, 0.75, 0.2, 'Cloth', { count: 5 })]),
+  bolts: circle(5, () => [...zigzag([[0, 0.1, 0.5], [0.3, 0.2, 0.95], [-0.12, 0.25, 1.15], [0.24, 0.4, 1.65], [0, 0.45, 1.8], [0.08, 0.6, 2.3]], 0.17, 'Hot'), ...swirl(1.4, 0, 0.2, 0.95, 0.27, 'Cloth', { count: 5 })]),
   yoke: hoop(1, 0.24, 6, 'Pale', 10),
   shoulder: [...lump([0, 0, 0], [1, 0.85, 0.95], 'Stone', 8, 4), ...lump([0.05, 0.42, 0], [0.8, 0.52, 0.78], 'Moss', 8, 2), ...lump([0.5, 0.75, 0.25], [0.36, 0.32, 0.34], 'Pale', 6, 5)],
   pine: [...tube([[0, 0, 0], [0.03, 0.7, 0]], [0.12, 0.09], 5, 'Bark'), ...[[0.62, 0.4, 0.62], [0.48, 0.82, 0.58], [0.32, 1.22, 0.55]].flatMap(([r, y, h], i) => [...lathe(7, [[r, y], [0, y + h]], i % 2 ? 'Fern' : 'Moss', 0.3), ...lid([...ring(7, r, y)].reverse(), [0, y + 0.08, 0], 'Moss', true)])],
@@ -151,7 +151,7 @@ export const PARTS: Record<string, Face[]> = {
   voicelight: idolLight(),
   voicedark: five(MASK.dark),
   voicecloth: idolCloth(),
-  voices: [...circle(5, (i) => placed(orb(i, 0.72), { at: [0, 0.95, 1.9] })), ...circle(5, () => swirl(1.9, 0.9, 0.24, 0.78, 0.13, 'Cloth', { count: 7 }))],
+  voices: [...circle(5, (i) => placed(orb(i, 0.6), { at: [0, 0.95, 1.28] })), ...circle(5, () => swirl(1.3, 0.9, 0.24, 0.78, 0.13, 'Cloth', { count: 7 }))],
 
   // Buildings, in cells.
   windcage: [...yard(3), ...circle(4, (i) => placed([...tube(bent([[0, 0, 0.62], [0, 0.75, 0.82], [0.03, 1.3 + (i % 2) * 0.12, 0.42]], 6), [0.17, 0.17, 0.16, 0.14, 0.12, 0.09, 0.03], 5, 'Stone'), ...tube(bent([[0, 0.6, 0.79], [0, 0.72, 0.81], [0, 0.84, 0.8]], 2), [0.175, 0.18, 0.17], 5, 'Cloth')], {}), Math.PI / 4), ...whirl(1.0, 0.46, 3, 0.07)],

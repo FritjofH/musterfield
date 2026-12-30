@@ -1,7 +1,7 @@
 import type { BuildingLook, Dye, Held, Looks, UnitLook } from '../../render/looks';
 import { stuff } from '../../render/looks';
 
-const PEOPLE = 'quaternius-animated-characters/', MONSTER = 'quaternius-ultimate-monsters/', BEAST = 'quaternius-dinosaurs/', CAMP = 'byndwalker-goblin-camp/', CATAPULT = 'kenney-tower-defense-kit/Models/GLB format/weapon-catapult.glb';
+const PEOPLE = 'quaternius-animated-characters/', MONSTER = 'quaternius-ultimate-monsters/', BEAST = 'quaternius-dinosaurs/', CATAPULT = 'kenney-tower-defense-kit/Models/GLB format/weapon-catapult.glb';
 const SKIN = '#93904a', HIDE = '#b5834f', RUST = '#a4532c', BONE = '#e6d9b8', WOOD = '#5c442e';
 /** What our own parts are made of. */
 const CLAN = { Hide: HIDE, Rust: RUST, Ochre: '#c17a45', Bone: BONE, Wood: WOOD, Skin: SKIN, Rope: '#cdb185', Soot: '#3a2c25', Earth: '#7a5e42', Mud: '#94754f', Pebble: '#8f8271', Rock: '#857563', Straw: '#c9a85a', Parch: '#e8d2a6', Smoke: '#d8d0c4', Venom: '#6fae2c', Acid: '#b6e04a', Glow: '#ffd76a' };
@@ -19,10 +19,11 @@ const TRIBAL: Dye[] = [{ hue: [0.98, 1.06], strong: [0.4, 1], to: '#b98f60' }, {
 type Extra = NonNullable<BuildingLook['extras']>[number];
 const own = (part: string, width: number, [x, y, z]: [number, number, number] = [0, 0, 0], turn = 0, other?: Record<string, string>): Extra => ({ file: `own/clans-${part}.gltf`, dyes: stuff({ ...CLAN, ...other }), width, at: [x, y, z], turn });
 const banner = (x: number, z: number, width = 0.5, turn = 0): Extra => own('banner', width, [x, 0, z], turn);
-const branch = (x: number, z: number, width: number, turn: number): Extra => ({ file: `${CAMP}branch_fence_1.glb`, dyes: [{ bright: [0.6, 1], to: BONE }, { to: '#80603f' }], width, at: [x, 0.03, z], turn });
 /** On trodden earth of its own. */
 const yard = (...extras: Extra[]): BuildingLook => ({ ...own('earth', 1.95), extras });
 const alone = (part: string, extras: Extra[] = [], other?: Record<string, string>): BuildingLook => ({ ...own(part, 1.95, undefined, 0, other), extras });
+/** One of those that are bred here, and looks over the fence. */
+const beast = (animal: string, width: number, x: number, z: number, dyes: Dye[]): Extra => ({ file: `${BEAST}${animal}.glb`, dyes, width, at: [x, 0.05, z], turn: Math.PI / 2, triangles: 900 });
 /** Totems stand in their own shade, and need paler wood. */
 const CARVED = { Ochre: '#dc9a5e', Hide: '#d6a672' };
 export const CLANS_LOOKS: Looks = {
@@ -45,13 +46,13 @@ export const CLANS_LOOKS: Looks = {
     brawlersPit: alone('pit', [banner(0, -0.72, 0.6)]),
     redHall: yard(own('hall', 1.6, [0, 0.03, -0.05], 0.55), banner(-0.62, 0.68, 0.45), banner(0.74, -0.5, 0.45)),
     smokeTent: yard(own('yurt', 1.65, [0, 0.04, -0.12]), own('smoke', 0.75, [0.12, 1.05, -0.12]), own('pot', 0.42, [0.7, 0.05, 0.62]), own('bonfire', 0.35, [-0.68, 0.05, 0.62])),
-    thievesTent: yard(own('tent', 1.45, [0.05, 0.03, -0.2], 0.5, { Hide: RUST }), own('charms', 1.6, [0, 0.03, 0.68]), own('sack', 0.6, [-0.66, 0, 0.1])),
+    thievesTent: yard(own('tent', 1.45, [0.05, 0.03, -0.2], 0.5, { Hide: '#4f3d48', Rust: '#4f3d48' }), own('charms', 1.6, [0, 0.03, 0.68]), own('sack', 0.6, [-0.66, 0, 0.1])),
     spearCamp: yard(own('tent', 1.35, [-0.25, 0.03, -0.25], -0.25), own('rack', 1.1, [0.45, 0.03, 0.62], 0.2), banner(0.7, -0.35, 0.5)),
     netCamp: yard(own('tent', 1.25, [0.1, 0.03, -0.35], Math.PI / 2, { Rust: HIDE }), own('drying', 1.6, [0, 0.03, 0.55]), banner(-0.7, -0.5, 0.45)),
     greatHuntLodge: yard(own('lodge', 1.8, [0, 0.03, -0.1]), own('lodgenet', 1.2, [0.47, 0.36, 0.14]), own('gate', 1.6, [0, 0.03, 0.62]), own('rack', 0.7, [-0.62, 0.03, 0.5], 0.7), banner(0.74, 0.55, 0.42)),
     kiteMast: yard(own('mast', 1.35), own('flown', 1.9, [0, 1.05, 0.05], 0.2), banner(-0.6, 0.55, 0.5), banner(0.55, -0.6, 0.5), own('pot', 0.3, [0.6, 0.05, 0.6])),
-    beastPen: alone('pen', [branch(0.1, 0.32, 0.7, 0.4), own('drum', 0.72, [0.3, 0.05, -0.32]), own('drum', 0.45, [-0.35, 0.05, -0.48]), banner(-0.72, 0.62, 0.45), banner(0.74, 0.6, 0.45)]),
-    hidePen: alone('pen', [own('lean', 1.15, [0, 0.05, -0.38]), own('stretched', 0.6, [-0.32, 0.06, 0.3], 0.25), own('stretched', 0.55, [0.34, 0.06, 0.24], -0.3, { Cloth: BONE }), banner(0.74, 0.62, 0.45)]),
+    beastPen: alone('pen', [beast('Parasaurolophus', 1.8, 0.05, 0.02, [{ material: /^Green/, to: '#ffe2a6' }, { material: /LightGreen/, to: '#fff0cc' }, { material: /Red/, to: 'team' }]), own('drum', 0.72, [0.4, 0.05, -0.5]), banner(-0.72, 0.62, 0.62), banner(0.74, 0.6, 0.62)]),
+    hidePen: alone('pen', [beast('Triceratops', 1.6, 0.05, 0.12, [{ material: /LightBrown/, to: BONE }, { material: /Purple/, to: '#e0b28a' }, { material: /Brown/, to: '#e0b28a' }]), own('stretched', 0.95, [-0.05, 0.06, -0.62]), banner(0.74, 0.62, 0.62)]),
     slingerYard: yard({ file: CATAPULT, dyes: [{ hue: [0.55, 0.7], to: BONE }, { bright: [0.62, 1], to: '#a87c4e' }, { to: '#7d5a3b' }], width: 1.2, at: [-0.25, 0.05, 0.1], turn: 2.3 }, own('firepot', 0.42, [0.62, 0.05, 0.6]), own('firepot', 0.36, [0.25, 0.05, 0.74]), own('pot', 0.36, [0.72, 0.05, 0.2]), own('shed', 1.35, [0.05, 0.04, -0.48]), banner(-0.76, 0.5, 0.42)),
     spearRack: { ...alone('scaffold'), shot: 'arrow' },
     venomSpring: alone('spring'),

@@ -21,16 +21,16 @@ export const ELVES_LOOKS: Looks = {
     duelist: elf('Rogue', 'Sword_Attack', [head('finhelm', COPPER), torso('sash'), hips('tails'), right('saberRight'), left('saberLeft')], { without: /Face|Dagger|Pouch|Belt/, lands: 0.6 }),
     grandDuelist: elf('Warrior', 'Sword_Attack2', [head('wingedhelm'), torso('ruff'), hips('tails'), right('longRight'), left('longLeft')], { without: /Sword|Face/, height: 1.12, lands: 0.4 }),
     starReader: elf('Cleric', 'Staff_Attack', [head('silvertresses', SILVER), torso('starmantle'), hips('robe'), right('starstaff')], { without: /Head|Staff|Pads/, lands: 0.6, shot: 'bolt' }),
-    lastAstronomer: elf('Wizard', 'Spell2', [head('starcrown', SILVER), torso('startrain'), torso('orbit'), hips('robe'), right('skystaff')], { without: /Face|Staff|Pouch|Pad/, height: 1.5, stride: 0.55, lands: 0.65, shot: 'bolt', triangles: 5200 }),
+    lastAstronomer: elf('Wizard', 'Spell2', [head('starcrown', SILVER), torso('startrain'), torso('orbit'), hips('robe'), right('skystaff')], { without: /Face|Staff|Pouch|Pad/, height: 1.78, stride: 0.46, lands: 0.65, shot: 'bolt', triangles: 5200 }),
     ringThrower: elf('Monk', 'Attack2', [head('veil', COPPER), hips('bell'), right('chakram')], { without: /001/, lands: 0.4, shot: 'bolt' }),
     swanRider: {
-      file: 'quaternius-fish/Dolphin.glb', dyes: [{ to: '#fbf7ee' }], clips: { idle: 'Swim', walk: 'Swim', attack: 'Swim' }, height: 0.42, aloft: 1.4, lands: 0.4, shot: 'arrow',
+      file: 'quaternius-fish/Dolphin.glb', dyes: [{ to: '#fbf7ee' }], clips: { idle: 'Swim', walk: 'Swim', attack: 'Swim' }, height: 0.37, aloft: 1.4, lands: 0.4, shot: 'arrow',
       // The small wings are hidden in the body: they bring the two joints on which our own wings beat.
       holds: [on('Spine2', 'swanbody', undefined, [0, -0.41, -1.41]), on('Spine4', 'swanrump'), on('Tail', 'swantail'), on('Spine2', 'rider', undefined, [0, -0.41, -1.6]), { file: 'own/wings.gltf', at: 'Spine2', size: 0.3, upright: [0, 0.3, 0.3], dyes: [{ to: '#fbf7ee' }] }, on('wingLeft', 'wingLeft', undefined, [1.1, 0.2, 0]), on('wingRight', 'wingRight', undefined, [-1.1, 0.2, 0])],
       flaps: { seconds: 0.9, swings: [{ node: 'wingLeft', axis: 'z', degrees: [0, -18, -38, -18, 0] }, { node: 'wingRight', axis: 'z', degrees: [0, 18, 38, 18, 0] }] },
     },
     longLance: {
-      file: 'kenney-tower-defense-kit/Models/GLB format/weapon-ballista.glb', without: /arrow/, dyes: [{ to: IVORY }], height: 0.5, stride: 0.9, lands: 0.35, shot: 'arrow',
+      file: 'kenney-tower-defense-kit/Models/GLB format/weapon-ballista.glb', without: /arrow/, dyes: [{ to: IVORY }], height: 0.41, stride: 1.1, lands: 0.35, shot: 'arrow',
       holds: [on('weapon-ballista', 'lance'), { file: 'own/wings.gltf', at: 'weapon-ballista', size: 0.03, upright: [0, 0.2, 0], dyes: [{ to: GOLD }] }, on('wingLeft', 'wheel', undefined, [0.45, 0, 0]), on('wingRight', 'wheel', undefined, [-0.45, 0, 0])],
       clips: { walk: { seconds: 1, swings: [{ node: 'wingLeft', axis: 'x', degrees: [0, 120, 240, 360] }, { node: 'wingRight', axis: 'x', degrees: [0, 120, 240, 360] }] }, attack: { seconds: 1, swings: [{ node: 'weapon-ballista', axis: 'x', degrees: [0, 3, 6, -9, -4, 0] }] } },
     },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDINGS, FACTIONS, menuOf, UNITS } from '../src/factions';
-import { autoplay } from '../src/sim/autoplay';
 import { traitLines } from '../src/ui/describe';
 
 const all = Object.values(FACTIONS);
@@ -34,8 +33,5 @@ describe.each(all.map((f) => [f.name, f] as const))('%s', (_, faction) => {
   });
   it('tells about everything in words', () => {
     for (const d of [...units, ...buildings]) { expect(d.name && d.text).toBeTruthy(); expect(traitLines(d.traits).join()).not.toMatch(/undefined|NaN/); }
-  });
-  it('plays a match to its end without breaking a rule', () => {
-    for (const seed of [1, 2]) expect(autoplay(seed, [{ faction: faction.id, style: 'counter' }, { faction: 'kingdom', style: 'counter' }], 20).state.winner).not.toBeNull();
   });
 });

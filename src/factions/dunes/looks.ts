@@ -33,14 +33,14 @@ const flyer = (file: string, height: number, dyes: Dye[], holds: Held[], more: P
 
 export const DUNES_LOOKS: Looks = {
   units: sized(1.35, {
-    thornLizard: { file: `${DINO}Velociraptor.glb`, dyes: LIZARD, holds: [worn('lizardBack', 'Torso'), worn('lizardTail', 'Tail2'), worn('lizardNeck', 'Neck')], clips: dying('Velociraptor'), height: 0.85, stride: 0.85, lands: 0.45 },
-    spineDragon: { file: `${DINO}Stegosaurus.glb`, dyes: DRAGON, holds: [worn('dragonSpears', 'Torso'), worn('dragonTail', 'Tail2')], clips: dying('Stegosaurus'), height: 1, stride: 0.65, lands: 0.5 },
+    thornLizard: { file: `${DINO}Velociraptor.glb`, dyes: LIZARD, holds: [worn('lizardBack', 'Torso'), worn('lizardTail', 'Tail2'), worn('lizardNeck', 'Neck')], clips: dying('Velociraptor'), height: 0.8, stride: 0.9, lands: 0.45 },
+    spineDragon: { file: `${DINO}Stegosaurus.glb`, dyes: DRAGON, holds: [worn('dragonSpears', 'Torso'), worn('dragonTail', 'Tail2')], clips: dying('Stegosaurus'), height: 0.93, stride: 0.7, lands: 0.5 },
     hawkHunter: person('Ninja_Sand', 1.1, [worn('headcloth', 'Head'), worn('shoulderHawk', 'Torso', { upright: [0.66, 0.36, -0.02] }), worn('bow', 'Fist.R', { upright: undefined })], { shot: 'arrow' }),
     sunHunter: person('Ninja_Sand_Female', 1.2, [worn('sunTurban', 'Head'), worn('backSun', 'Torso'), worn('longbow', 'Fist.R', { upright: undefined })], { shot: 'arrow' }),
-    cragVulture: flyer('Pigeon', 0.66, bird(STUFF.Feather, 'team'), [worn('cragNeck', 'Head'), worn('cragFingersL', 'Wing4.L'), worn('cragFingersR', 'Wing4.R')], { shot: 'stone' }),
-    paintedVulture: flyer('Goleling', 0.8, bird(STUFF.Clay, STUFF.Clay), [worn('paintedNeck', 'Head'), worn('paintL', 'Wing2.L'), worn('paintR', 'Wing2.R')], { shot: 'stone' }),
+    cragVulture: flyer('Pigeon', 0.49, bird(STUFF.Feather, 'team'), [worn('cragNeck', 'Head'), worn('cragFingersL', 'Wing4.L'), worn('cragFingersR', 'Wing4.R')], { shot: 'stone' }),
+    paintedVulture: flyer('Goleling', 0.63, bird(STUFF.Clay, STUFF.Clay), [worn('paintedNeck', 'Head'), worn('paintL', 'Wing2.L'), worn('paintR', 'Wing2.R')], { shot: 'stone' }),
     queenOfNoon: flyer('Goleling_Evolved', 1.4, bird(STUFF.Gold, '#ffcf60'), [worn('queen', 'Head'), worn('queenWingL', 'Wing2.L'), worn('queenWingR', 'Wing2.R')], { shot: 'fire', triangles: 5200, aloft: 1.9 }),
-    noonShade: { file: 'quaternius-fish/Manta_ray.glb', dyes: by({ Top: '#ffcf70', Bottom: '#fff0bd' }), holds: [worn('shadeFire', 'Spine2')], clips: { idle: 'Swim', walk: 'Swim', attack: 'Swim' }, height: 0.24, stride: 0.5, aloft: 1.6 },
+    noonShade: { file: 'quaternius-fish/Manta_ray.glb', dyes: by({ Top: '#ffcf70', Bottom: '#fff0bd' }), holds: [worn('shadeFire', 'Spine2')], clips: { idle: 'Swim', walk: 'Swim', attack: 'Swim' }, height: 0.14, stride: 0.8, aloft: 1.6 },
     dustWeaver: person('Witch', 1.1, [worn('turban', 'Head'), worn('poncho', 'Torso'), worn('dustRing', 'Hips')], { without: /Cube004_[24]/, shot: 'stone' }),
     stormWeaver: person('Witch', 1.2, [worn('highTurban', 'Head'), worn('stormCloak', 'Torso'), worn('stormRing', 'Hips')], { without: /Cube004_[24]/, shot: 'stone' }),
     ramBearer: { file: CAMEL, dyes: FUR, holds: [worn('hump', 'Torso2'), worn('ram', 'Torso2'), worn('bridle', 'Head')], clips: { idle: 'Idle', walk: 'Walk', attack: 'Attack_Headbutt', death: 'Death' }, height: 1.25, stride: 0.9, lands: 0.25 },
@@ -60,7 +60,7 @@ export const DUNES_LOOKS: Looks = {
     stormDune: house('stormDune'),
     caravanYard: house('caravanYard', [beside(CAMEL, 1.156, 0.02, 0.12, { dyes: FUR, turn: Math.PI / 2 })]),
     basiliskPit: house('basiliskPit', [beside(SNAKE, 0.82, 0, 0, { y: 0.12, dyes: SCALES, triangles: 1400, turn: 0.6 })]),
-    boltTower: house('boltTower', [], { shot: 'arrow' }),
+    boltTower: house('boltTower', [], { shot: 'arrow', aims: true }),
     mirageBasin: house('mirageBasin'),
     coolOasis: house('coolOasis', [palm(1, 0.55, -0.45, 0.95), palm(4, -0.7, 0.2, 0.75, 1)]),
     wallOfSand: house('wallOfSand'),

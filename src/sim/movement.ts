@@ -1,8 +1,9 @@
 import { TICKS } from '../data/balance';
+import { UNITS } from '../factions';
 import type { Unit } from './state';
 import { gap, type Target, unitDef, type World } from './world';
 
-const NEAR = 1.7, PUSH = 0.5, HEAVY = 0.12, AROUND = 1.3;
+const WIDEST = Math.max(...Object.values(UNITS).map((u) => u.radius)), NEAR = 1.7, PUSH = 0.5, HEAVY = 0.12, AROUND = 1.3;
 const dir = { x: 0, y: 0 };
 
 function point(dx: number, dy: number): void {
@@ -102,7 +103,7 @@ export function settle(w: World): void {
 function pushOn(w: World, unit: Unit): [number, number] {
   const { flying, radius } = unitDef(unit), weight = unit.moving ? PUSH : HEAVY;
   let px = 0, py = 0;
-  w.hash.near(unit.x, unit.y, radius + 0.7, (other) => {
+  w.hash.near(unit.x, unit.y, radius + WIDEST, (other) => {
     if (other === unit || unitDef(other).flying !== flying) return;
     const over = -gap(unit.x, unit.y, radius, other);
     if (over <= 0) return;
