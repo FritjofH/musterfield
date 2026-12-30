@@ -140,7 +140,11 @@ export class GameRoom extends DurableObject<Env> {
     return buckets[kind].take();
   }
 
-  override webSocketClose(ws: WebSocket) { guarded('goodbye', () => this.drop(ws)); }
+  override webSocketClose(ws: WebSocket) {
+    guarded('goodbye', () => this.drop(ws));
+    // Browsers wait for this answer. It fails when the connection is gone already.
+    try { ws.close(1000); } catch { /* Then nobody waits. */ }
+  }
   override webSocketError(ws: WebSocket) { guarded('goodbye', () => this.drop(ws)); }
 
   private drop(ws: WebSocket) {

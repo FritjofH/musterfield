@@ -103,6 +103,7 @@ export class Link {
   }
 
   private retry() {
+    clearTimeout(this.timer);
     this.timer = setTimeout(() => this.open(), Math.min(LONGEST_WAIT, 500 * 2 ** this.tries++));
   }
 
@@ -130,7 +131,15 @@ export class Link {
   }
 
   /** Comes in anew, to hear everything that is missing. */
-  again() { this.socket?.close(4000); }
+  again() {
+    const old = this.socket;
+    if (!old) return;
+    // It can take long until the other end confirms the close, so nobody waits for that.
+    old.onclose = old.onmessage = null;
+    old.close(4000);
+    this.setOnline(false);
+    this.retry();
+  }
 
   close() {
     this.over = true;
