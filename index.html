@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Musterfield: two castles, and armies that march by themselves. Build what sends them out, and answer what the enemy builds.">
+<title>Musterfield</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 28V10l3-2v3h4V8l4-3 4 3v3h4V8l3 2v18z' fill='%23f0be5a'/%3E%3Cpath d='M13 28v-7a3 3 0 0 1 6 0v7z' fill='%23241910'/%3E%3C/svg%3E">
+<style>
+body{background:#1d2a1c}
+#loading{position:fixed;inset:0;display:grid;place-items:center}
+#loading i{width:220px;height:6px;border-radius:3px;background:linear-gradient(90deg,#f0c878 calc(var(--share,0)*100%),#0006 0)}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Battlefield"></canvas>
+<div id="ui"></div>
+<div id="loading" role="status" aria-label="Loading"><i></i></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

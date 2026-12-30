@@ -1,0 +1,27 @@
+{
+  "name": "musterfield",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "sound": "node tools/sound.mjs",
+    "art": "vite-node tools/art.ts --",
+    "arena": "node tools/run.mjs tools/arena.ts",
+    "crowd": "node tools/run.mjs tools/crowd.ts"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-node": "6.0.0",
+    "vitest": "5.1.2"
+  }
+}

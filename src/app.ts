@@ -1,0 +1,350 @@
+import { RESCUE } from './data/balance';
+import { board } from './render/place';
+import { FACTIONS, menuOf, BUILDINGS } from './factions';
+import { LOOKS } from './factions/looks';
+import { Guide } from './guide';
+import { FrameWatch } from './frameWatch';
+import { Input } from './input';
+import type { Deed } from './keys';
+import { audio } from './audio';
+import { art } from './render/art';
+import { Match, type MatchSetup } from './match';
+import { Pacer, rateFor } from './pacer';
+import { type Ghost, View } from './render/view';
+import { changeSettings, onSettings, settings } from './settings';
+import { whyNotHere } from './sim/build';
+import { whyNotYet } from './sim/limits';
+
+import type { GameEvent } from './sim/world';
+import { BuildMenu } from './ui/buildMenu';
+import { h, pageIsOpen } from './ui/dom';
+import { sign } from './ui/icons';
+import { GuidePanel } from './ui/guidePanel';
+import { Inspector } from './ui/inspector';
+import { endPage, helpPage, onwards, settingsPage } from './ui/pages';
+import { rosterPage } from './ui/roster';
+import { Scout } from './ui/scout';
+import { titlePage } from './ui/titlePage';
+import { TopBar } from './ui/topBar';
+import { PLAIN, Series, setupOf, type Start } from './variants';
+
+const SPEEDS = [1, 2, 3], WORD_LASTS = 2600, END_AFTER = 2600;
+const DEMO: MatchSetup = { seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'kingdom' }], bots: ['hard', 'air'] };
+const anySeed = () => Math.floor(Math.random() * 2 ** 31);
+
+/** Ties the match, the picture and the interface together. */
+export class App {
+  readonly view: View;
+  match: Match;
+  private readonly input: Input;
+  private readonly ui = document.getElementById('ui')!;
+  private readonly topBar: TopBar;
+  private readonly inspector: Inspector;
+  private readonly scout = new Scout();
+  private readonly word = h('div', { class: 'word', role: 'status' });
+  private readonly confirm = h('div', { class: 'confirm', hidden: true });
+  /** The ways on when the end page has been closed. */
+  private readonly after = h('div', { class: 'after panel', hidden: true });
+  private series = new Series(1);
+  /** What comes after a match when the player goes on. */
+  private again: () => void = () => {};
+  private guide: Guide | null = null;
+  private readonly guidePanel = new GuidePanel(() => this.guide?.next(), () => this.endGuide());
+  private readonly rescue: HTMLButtonElement;
+  private menu: BuildMenu | null = null;
+  private title: HTMLElement | null = null;
+  private last = performance.now();
+  private readonly pacer = new Pacer();
+  private readonly watch: FrameWatch;
+  /** What the player holds, looks at and has selected. */
+  private held: string | null = null;
+  private aiming = false;
+  private pointer: { x: number; y: number } | null = null;
+  private looked: string | null = null;
+  private selected: number | null = null;
+  private readonly pictures = new Map<string, Record<string, string>>();
+  private forget: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.view = new View(canvas, LOOKS);
+    this.watch = new FrameWatch(() => this.view.lowerResolution(), () => this.view.undoLowerResolution());
+    this.topBar = new TopBar({ pause: () => this.deed('pause'), speed: () => this.nextSpeed(), settings: () => this.openSettings(), help: () => this.openHelp() });
+    this.inspector = new Inspector({ upgrade: (id, kind) => this.say(this.match.submit({ type: 'upgrade', id, kind }), 'build'), sell: (id) => this.sell(id), close: () => { this.selected = null; } });
+    this.rescue = h('button', { class: 'rescue', title: 'Rescue (R): strikes down every enemy in a circle, once in a match', onclick: () => this.deed('rescue') }, sign('rescue', 30), h('span', {}, 'Rescue'));
+    this.input = new Input(canvas, this.view.field, { tap: (x, y, touch, again) => this.tap(x, y, touch, again), hover: (x, y) => { this.pointer = this.view.field.boardAt(x, y); }, cancel: () => this.letGo(), card: (key) => this.choose(this.menu?.kindOf(key) ?? null), deed: (d) => this.deed(d) });
+    onSettings((s) => { this.view.apply(s); this.scout.root.hidden = !s.scout; });
+    this.view.apply(settings);
+    this.match = new Match(DEMO);
+    this.showTitle();
+    for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => audio.unlock(), { capture: true });
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  private showTitle(): void {
+    this.begin({ ...DEMO, seed: anySeed() });
+    for (let i = 0; i < 20 * 330 && !this.match.over; i++) this.match.step();
+    this.match.game.takeEvents();
+    this.view.field.goTo(board.width / 2, board.height / 2 + 2, 30, true);
+    this.title = titlePage({ play: (start) => void this.play(start), learn: (start) => void this.learn(start), watch: () => void this.start({ ...DEMO, seed: anySeed(), bots: ['hard', 'hard'] }), roster: (faction) => this.openRoster(faction), help: () => this.openHelp() });
+    this.ui.replaceChildren(this.title);
+    audio.setMood('title');
+  }
+
+  /** Plays a round. Who wins the series, or plays only one, begins a new one. What is left to the lot is drawn for every round. */
+  private async play(start: Start, series = new Series(start.rounds)): Promise<void> {
+    await this.start(setupOf(start, anySeed()));
+    this.series = series;
+    this.again = () => void this.play(start, series.winner === null ? series : undefined);
+    if (series.rounds > 1) this.tell(`Round ${series.round}`);
+  }
+
+  /** A first match against the easiest bot, with somebody who explains. */
+  private async learn(start: Start): Promise<void> {
+    await this.start(setupOf({ ...PLAIN, mine: start.mine, theirs: 'kingdom' }, anySeed()));
+    this.guide = new Guide();
+    this.guidePanel.root.hidden = false;
+  }
+
+  /** Loads what the factions look like, starts the match and shows what is needed to play it. */
+  async start(setup: MatchSetup): Promise<void> {
+    await art.load(setup.seats.map((s) => s.faction));
+    this.begin(setup);
+    this.series = new Series(1);
+    this.again = () => void this.start({ ...setup, seed: anySeed() });
+    this.title = null;
+    const { me, watching, game } = this.match, { faction, team } = game.state.players[me];
+    this.topBar.root.classList.toggle('watching', watching);
+    this.menu = watching ? null : new BuildMenu(faction, this.picturesOf(faction, team), (kind) => this.choose(kind), (kind) => { this.looked = kind; });
+    this.scout.root.hidden = !settings.scout;
+    this.ui.replaceChildren(this.topBar.root, this.scout.root, this.inspector.root, this.word, this.confirm, this.after, this.guidePanel.root, ...(this.menu ? [this.menu.root, this.rescue] : []));
+    if (watching) this.view.field.goTo(board.width / 2, board.height / 2, 44, true);
+    else this.deed('home', true);
+    audio.setMood({ faction });
+  }
+
+  private begin(setup: MatchSetup): void {
+    this.match = new Match(setup);
+    this.after.hidden = true;
+    this.endGuide();
+    this.letGo();
+    this.selected = null;
+    this.view.clear();
+    const factions = setup.seats.map((s) => s.faction), all = [...new Set(factions)].map((f) => FACTIONS[f]);
+    this.view.prepare({ units: all.flatMap((f) => Object.keys(f.units)), buildings: all.flatMap((f) => Object.keys(f.buildings)) }, factions);
+  }
+
+  private endGuide(): void {
+    this.guide = null;
+    this.guidePanel.show(null);
+  }
+
+  private picturesOf(faction: string, team: number): Record<string, string> {
+    let known = this.pictures.get(faction);
+    if (!known) this.pictures.set(faction, (known = this.view.portraits(menuOf(faction), faction, team)));
+    return known;
+  }
+
+  private openSettings(): void { this.hold(() => settingsPage(this.title ? null : () => this.showTitle())); }
+  private openRoster(faction: string): void { this.hold(() => rosterPage(faction, async (f, kinds) => { await art.load([f]); return this.view.portraits(kinds, f, 0); })); }
+  private openHelp(): void { this.hold(helpPage); }
+
+  /** The match waits while a page is open; `advance` sees to that. */
+  private hold(open: () => void): void { this.letGo(); open(); }
+
+  private say(text: string | null, done?: Parameters<typeof audio.play>[0]): void {
+    if (!text) { if (done) audio.play(done); return; }
+    audio.play('refuse');
+    this.tell(text);
+  }
+
+  /** Shows a few words for a moment. */
+  private tell(text: string): void {
+    this.word.textContent = text;
+    clearTimeout(this.forget);
+    this.forget = setTimeout(() => { this.word.textContent = ''; }, WORD_LASTS);
+  }
+
+  private choose(kind: string | null): void {
+    if (!kind || !this.playing) return;
+    const same = this.held === kind;
+    this.letGo();
+    if (same) return;
+    this.selected = null;
+    this.held = kind;
+    audio.play('pick');
+  }
+
+  private letGo(): void {
+    if (this.held === null && !this.aiming) this.selected = null;
+    this.held = null;
+    this.aiming = false;
+    this.confirm.hidden = true;
+  }
+
+  private sell(id: number): void {
+    this.say(this.match.submit({ type: 'sell', id }), 'sell');
+    this.selected = null;
+  }
+
+  private nextSpeed(): void { this.match.speed = SPEEDS[(SPEEDS.indexOf(this.match.speed) + 1) % SPEEDS.length]; }
+
+  private deed(deed: Deed, atOnce = false): void {
+    if (this.title) return;
+    const { match } = this, step = (by: number) => { match.speed = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(match.speed) + by))]; };
+    const DEEDS: Record<Deed, () => void> = {
+      pause: () => { match.paused = !match.paused; }, faster: () => step(1), slower: () => step(-1), cancel: () => this.letGo(), mute: () => changeSettings({ muted: !settings.muted }), scout: () => changeSettings({ scout: !settings.scout }),
+      rescue: () => this.aim(), upgrade1: () => this.upgrade(0), upgrade2: () => this.upgrade(1), sell: () => { if (this.mine()) this.sell(this.selected!); }, home: () => this.goHome(atOnce), front: () => this.goToFront(),
+    };
+    DEEDS[deed]();
+  }
+
+  private goHome(atOnce: boolean): void {
+    const { castle } = board.sides[this.match.game.state.players[this.match.me].team];
+    this.view.field.goTo(castle.x + (castle.x < board.width / 2 ? 9 : -9), castle.y, 32, atOnce);
+  }
+
+  /** Where the armies meet: between the foremost of both. */
+  private goToFront(): void {
+    const { units } = this.match.game.state, xs = [0, 1].map((team) => units.filter((u) => u.team === team).map((u) => u.x));
+    const ends = [Math.max(board.sides[0].castle.x, ...xs[0]), Math.min(board.sides[1].castle.x, ...xs[1])];
+    this.view.field.goTo((ends[0] + ends[1]) / 2, board.height / 2, 28);
+  }
+
+  private aim(): void {
+    if (this.match.watching) return;
+    const was = this.aiming;
+    this.letGo();
+    if (was) return;
+    if (this.match.game.state.players[this.match.me].rescues < 1) return this.say('Your rescue is spent.');
+    this.selected = null;
+    this.aiming = true;
+  }
+
+  private mine() {
+    const body = this.selected === null ? undefined : this.match.game.world.byId.get(this.selected);
+    return body && 'half' in body && body.owner === this.match.me && body.kind !== 'castle' && !this.match.watching ? body : null;
+  }
+
+  private upgrade(i: number): void {
+    const b = this.mine(), kind = b && BUILDINGS[b.kind].upgrades?.[i];
+    if (b && kind) this.say(this.match.submit({ type: 'upgrade', id: b.id, kind }), 'build');
+  }
+
+  /** The middle of the plot under a place on the board. */
+  private plot({ x, y }: { x: number; y: number }): { x: number; y: number } {
+    const snap = (v: number) => Math.floor(v / board.plot) * board.plot + board.plot / 2;
+    return { x: snap(x), y: snap(y) };
+  }
+
+  private tap(x: number, y: number, touch: boolean, again: boolean): void {
+    const at = this.view.field.boardAt(x, y);
+    if (this.title || !at) return;
+    this.pointer = at;
+    if (this.held) return touch ? this.askTouch(() => this.place(false)) : this.place(again);
+    if (this.aiming) return touch ? this.askTouch(() => this.strike()) : this.strike();
+    this.select(x, y, at);
+  }
+
+  /** A finger hides what it points at, so on touch one taps, looks, and then agrees. */
+  private askTouch(go: () => void): void {
+    this.confirm.replaceChildren(h('button', { class: 'primary', onclick: go }, this.aiming ? 'Strike here' : 'Build here'), h('button', { onclick: () => this.letGo() }, 'Cancel'));
+    this.confirm.hidden = false;
+  }
+
+  private place(again: boolean): void {
+    if (!this.held || !this.pointer) return;
+    const no = this.match.submit({ type: 'build', kind: this.held, ...this.plot(this.pointer) });
+    this.say(no, 'build');
+    if (no === null && !again) this.letGo();
+  }
+
+  private strike(): void {
+    if (!this.pointer) return;
+    this.say(this.match.submit({ type: 'rescue', ...this.pointer }));
+    this.letGo();
+  }
+
+  private select(x: number, y: number, at: { x: number; y: number }): void {
+    const { world } = this.match.game, b = world.ground.at(at.x, at.y);
+    this.selected = this.view.unitAt(x, y) ?? (b > 0 ? b : null);
+    if (this.selected !== null) audio.play('pick');
+  }
+
+  private ghost(): Ghost | null {
+    const { match, held, pointer } = this;
+    if (!held || !pointer) return null;
+    const at = this.plot(pointer), { world, state } = match.game;
+    return { kind: held, faction: state.players[match.me].faction, ...at, fits: whyNotHere(world, match.me, at.x, at.y) === null && whyNotYet(state, match.me, held) === null };
+  }
+
+  private frame(now: number): void {
+    requestAnimationFrame((next) => this.frame(next));
+    const ms = now - this.last, running = this.match.running && !this.waiting;
+    if (!this.isDue(now)) return;
+    this.last = now;
+    const dt = Math.min(0.1, ms / 1000);
+    const telling = running && document.hasFocus() && !this.title;
+    if (telling) this.watch.add(ms);
+    this.input.update(dt);
+    if (!this.waiting) this.match.advance(dt);
+    this.handle(this.match.game.takeEvents(), dt * this.pace);
+    this.draw(dt);
+    if (!this.title) this.refresh();
+  }
+
+  private get pace(): number { return this.waiting ? 0 : this.match.pace; }
+
+  private isDue(now: number): boolean {
+    const rate = rateFor(this.title && settings.rate === 'full' ? 'smooth' : settings.rate, { moving: this.pace > 0, focused: document.hasFocus(), sinceInput: (now - this.input.last) / 1000 });
+    return !document.hidden && this.pacer.due(now, rate);
+  }
+
+  private draw(dt: number): void {
+    const { me, game, alpha } = this.match, { team } = game.state.players[me], aim = this.aiming && this.pointer ? { ...this.pointer, radius: RESCUE.radius } : null;
+    this.view.render(game, { dt, pace: this.pace, alpha, side: team, ghost: this.ghost(), aim, selected: this.selected });
+  }
+
+  private get playing(): boolean { return !this.match.watching && !this.title; }
+  /** The match stands still while a page is open, and while the guide waits for the player. */
+  private get waiting(): boolean { return pageIsOpen() || this.guide?.holds === true; }
+
+  private refresh(): void {
+    const { match } = this, { game, me } = match, player = game.state.players[me];
+    if (this.selected !== null && !game.world.byId.has(this.selected)) this.selected = null;
+    this.topBar.update(game, me, match.paused, match.speed);
+    this.menu?.update(game.state, me, this.held);
+    this.inspector.update(match, this.selected, this.held ?? this.looked);
+    if (settings.scout) this.scout.update(match);
+    if (this.guide) this.guidePanel.show(this.guide.update({ match, held: this.held, selected: this.mine() ? this.selected : null }));
+    if (this.guide?.over) this.endGuide();
+    this.rescue.disabled = player.rescues < 1;
+    this.rescue.classList.toggle('chosen', this.aiming);
+  }
+
+  private handle(events: GameEvent[], dt: number): void {
+    this.view.react(events);
+    if (this.title) { if (this.match.over) this.showTitle(); return; }
+    audio.react(events, this.match.game.state.teams.map((t) => t.castle), this.view.field.center, this.view.field.far, dt);
+    const won = events.find((e) => e.type === 'won');
+    if (won?.type === 'won') this.finish(this.match, won.team);
+  }
+
+  private finish(match: Match, team: number): void {
+    this.endGuide();
+    this.series.add(team);
+    const win = match.watching || team === match.game.state.players[match.me].team;
+    audio.setMood(win ? 'victory' : 'defeat');
+    const { castle } = board.sides[1 - team];
+    this.view.field.goTo(castle.x, castle.y, 26);
+    setTimeout(() => { if (this.match === match && !this.title) this.showEnd(match); }, END_AFTER);
+  }
+
+  /** Whoever closes the page to look at the field still finds the way on. */
+  private showEnd(match: Match): void {
+    const { again, series } = this, leave = () => this.showTitle();
+    this.after.hidden = true;
+    this.after.replaceChildren(h('button', { class: 'primary', onclick: again }, onwards(series)), h('button', { onclick: () => this.showEnd(match) }, 'Results'), h('button', { onclick: leave }, 'To the title'));
+    endPage(match, series, { again, leave, shut: () => { this.after.hidden = false; } });
+  }
+}
+

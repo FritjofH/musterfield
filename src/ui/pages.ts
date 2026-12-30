@@ -1,0 +1,82 @@
+import { SPECIALS_MOST, TWILIGHT } from '../data/balance';
+import { BUILDINGS, UNITS } from '../factions';
+import { KEYS } from '../keys';
+import type { Match, Sample } from '../match';
+import { TEAM_COLORS, TEAM_NAMES } from '../render/looks';
+import { changeSettings, type Settings, settings } from '../settings';
+import { hourOf } from '../sim/buildings';
+import type { Series } from '../variants';
+import { DAMAGE } from '../data/damage';
+import { ARMORS } from './describe';
+import { h, markup, openPage } from './dom';
+import { ARMOR_NAMES, armorSign, ATTACK_NAMES, attackSign } from './icons';
+import { sideName } from './sides';
+
+const slider = (label: string, key: 'sound' | 'music') => h('label', { class: 'setting' }, label, h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: settings[key], oninput: (e: Event) => changeSettings({ [key]: Number((e.target as HTMLInputElement).value) }) }));
+const toggle = (label: string, key: 'muted' | 'screenShake' | 'allBars' | 'scout') => h('label', { class: 'setting' }, label, h('input', { type: 'checkbox', checked: settings[key], onchange: (e: Event) => changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }));
+const select = (label: string, key: 'quality' | 'rate', options: [string, string][]) => h('label', { class: 'setting' }, label, h('select', { onchange: (e: Event) => changeSettings({ [key]: (e.target as HTMLSelectElement).value } as Partial<Settings>) }, ...options.map(([v, text]) => h('option', { value: v, selected: settings[key] === v }, text))));
+
+export function settingsPage(leave: (() => void) | null): void {
+  const close = openPage('Settings', h('div', { class: 'settings' },
+    slider('Effects', 'sound'), slider('Music', 'music'), toggle('Silent', 'muted'),
+    select('Picture', 'quality', [['low', 'Simple: no shadows'], ['medium', 'Good'], ['high', 'Sharpest']]), select('Pictures per second', 'rate', [['saving', '30: saves battery'], ['smooth', '60: smooth'], ['full', 'As many as the screen can show']]),
+    toggle('Shake at heavy blows', 'screenShake'), toggle('Health bars on everyone', 'allBars'), toggle('Show the armies panel', 'scout'),
+    leave && h('button', { onclick: () => { close(); leave(); } }, 'Leave this match')), { width: '520px' });
+}
+
+export function helpPage(): void {
+  const attacks = ['normal', 'pierce', 'magic', 'siege', 'hero', 'chaos'] as const, armors = ARMORS.filter((a) => a !== 'divine' && a !== 'hero');
+  const cell = (share: number) => h('td', { class: share >= 1.5 ? 'good' : share <= 0.8 ? 'bad' : '' }, `${Math.round(share * 100)}`);
+  openPage('How to play', h('div', { class: 'help' },
+    h('p', {}, 'Bring down the enemy castle. Your buildings send out soldiers by themselves; they march, and fight whatever they meet. You decide what to build, and where.'),
+    h('ul', {},
+      h('li', {}, h('b', {}, 'Every building raises your income'), ', most of all those that send soldiers. Towers hardly do.'),
+      h('li', {}, h('b', {}, 'Gold spent on soldiers comes back as timber'), ', which pays for towers, special buildings and treasuries.'),
+      h('li', {}, h('b', {}, 'A treasury'), ' brings no soldiers now, but a quarter more income from then on.'),
+      h('li', {}, h('b', {}, 'Watch the armies panel.'), ' It shows what the enemy sends, what that wears, and which attack hurts it most. Golden sparks are hits with an advantage.'),
+      h('li', {}, h('b', {}, 'On your own side'), ' your soldiers hit harder and take less, and a building that falls gives back part of its price. A lost battle is not a lost match.'),
+      h('li', {}, h('b', {}, 'Special buildings'), ` work across the whole field. You can have ${SPECIALS_MOST} at most.`),
+      h('li', {}, h('b', {}, 'Legends'), ' cost much timber, and you can have only one of each: a golden building, and a soldier at the end of a line of upgrades.'),
+      h('li', {}, h('b', {}, 'The rescue'), ' strikes down every enemy in a circle, once in a match. When it hits nobody it comes back after three minutes.'),
+      h('li', {}, h('b', {}, 'At dusk'), ', after twelve minutes, castles stop healing and grow weaker, and fighting on your own side helps less and less. No match lasts for ever.')),
+    h('h3', {}, 'Damage by armour, in percent'),
+    h('table', {}, h('tr', {}, h('th', {}), ...armors.map((a) => h('th', {}, armorSign(a), h('br'), ARMOR_NAMES[a]))), ...attacks.map((t) => h('tr', {}, h('th', {}, attackSign(t), ` ${ATTACK_NAMES[t]}`), ...armors.map((a) => cell(DAMAGE[t][a]))))),
+    h('h3', {}, 'Keys'),
+    h('dl', {}, ...[['1–9', 'Choose a building. Hold Shift to place several'], ['WASD', 'Move. You can also drag the field, and zoom with the wheel or two fingers'], ...KEYS.map((k) => [k.shown, k.text])].flatMap(([key, text]) => [h('dt', {}, h('kbd', {}, key)), h('dd', {}, text)]))), { width: '760px' });
+}
+
+/** Two lines over the length of the match. */
+function curve(title: string, samples: Sample[], key: keyof Sample): HTMLElement {
+  const W = 320, H = 90, most = Math.max(1, ...samples.flatMap((s) => s[key])), line = (team: number) => samples.map((s, i) => `${((i / Math.max(1, samples.length - 1)) * W).toFixed(1)},${(H - 4 - (s[key][team] / most) * (H - 8)).toFixed(1)}`).join(' ');
+  return h('figure', {}, h('figcaption', {}, title), markup(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${[0, 1].map((t) => `<polyline fill="none" stroke="${TEAM_COLORS[t]}" stroke-width="2.5" points="${line(t)}"/>`).join('')}</svg>`));
+}
+
+function ledger(match: Match, seat: number): HTMLElement {
+  const { dealt, kills } = match.game.state.players[seat], list = Object.entries(dealt).sort((a, b) => b[1] - a[1]).slice(0, 7), most = list[0]?.[1] ?? 1, nameOf = (k: string) => UNITS[k]?.name ?? BUILDINGS[k]?.name ?? (k === 'rescue' ? 'Rescue' : 'Poison');
+  return h('section', {}, h('h3', { class: `side${match.game.state.players[seat].team}` }, sideName(match, seat, 'You', 'They')), h('table', { class: 'ledger' }, h('tr', {}, h('th', {}), h('th', {}, 'Damage'), h('th', {}, 'Kills')),
+    ...list.map(([kind, damage]) => h('tr', {}, h('th', {}, nameOf(kind)), h('td', { style: `--share:${damage / most}` }, Math.round(damage).toLocaleString('en')), h('td', {}, String(kills[kind] ?? 0))))));
+}
+
+/** What the button says that goes on. */
+export const onwards = (series: Series) => (series.rounds > 1 && series.winner === null ? `Round ${series.round}` : 'Again');
+
+function scoreOf({ rounds, wins, winner }: Series, mine: number): string {
+  const score = `${wins[mine]} : ${wins[1 - mine]}`;
+  return winner === null ? `Best of ${rounds}: ${score}` : `${winner === mine ? 'You win' : 'They win'} the best of ${rounds}, ${score}`;
+}
+
+/** What can come after a match. `shut` is called when the page is closed without a choice. */
+export interface WaysOn { again(): void; leave(): void; shut(): void }
+
+export function endPage(match: Match, series: Series, { again, leave, shut }: WaysOn): void {
+  let next = shut;
+  const go = (way: () => void) => () => { next = way; close(); };
+  const { state } = match.game, won = state.winner === state.players[match.me].team, title = match.watching ? `${TEAM_NAMES[state.winner ?? 0]} wins` : won ? 'Victory' : 'Defeat';
+  const fallen = match.watching ? `The ${TEAM_NAMES[1 - (state.winner ?? 0)].toLowerCase()}` : won ? 'The enemy' : 'Your';
+  const close = openPage(title, h('div', { class: 'end' },
+    series.rounds > 1 ? h('p', { class: 'score' }, scoreOf(series, state.players[match.me].team)) : '',
+    h('p', {}, `${fallen} castle fell after ${Math.floor(state.tick / 1200)} minutes and ${Math.floor((state.tick / 20) % 60)} seconds.`),
+    hourOf(state.tick) === 'crumble' ? h('p', {}, `Both castles had been crumbling since minute ${TWILIGHT.crumbles}, equally fast. The one with less health left falls first.`) : '',
+    h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ledger(match, match.me), ledger(match, 1 - match.me)),
+    h('div', { class: 'go' }, h('button', { class: 'primary', onclick: go(again) }, onwards(series)), h('button', { onclick: go(leave) }, 'To the title'))), { width: '760px', onClose: () => next() });
+}
