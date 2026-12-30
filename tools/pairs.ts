@@ -1,11 +1,11 @@
-/** Plays matches of two against two between bots, and prints a line per match. Started by `tools/pairs.mjs`. */
+/** Plays matches of two against two between bots, or one against one to compare, and prints a line per match. Started by `tools/pairs.mjs`. */
 import { FACTIONS } from '../src/factions';
 import { autoplay } from '../src/sim/autoplay';
 import { random } from '../src/sim/state';
 
-const [first, count] = process.argv.slice(2).map(Number), all = Object.keys(FACTIONS);
+const [first, count, players = 4] = process.argv.slice(2).map(Number), all = Object.keys(FACTIONS);
 for (let seed = first; seed < first + count; seed++) {
-  const dice = { rng: seed * 7919 }, seats = [0, 1, 2, 3].map(() => ({ faction: all[Math.floor(random(dice) * all.length)], style: 'hard' as const })), crowd: number[] = [];
+  const dice = { rng: seed * 7919 }, seats = Array.from({ length: players }, () => ({ faction: all[Math.floor(random(dice) * all.length)], style: 'hard' as const })), crowd: number[] = [];
   let last = performance.now(), slowest = 0;
   try {
     const { state } = autoplay(seed, seats, 100, undefined, (game) => {

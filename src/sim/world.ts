@@ -89,6 +89,9 @@ export class World {
   castle(team: number): Building { return this.byId.get(this.state.teams[team].castle) as Building; }
 }
 
+/** Partners share one castle, so it strikes once as hard for each of them. */
+export const guardOf = ({ players }: GameState, { kind, team }: Building) => (kind === 'castle' ? players.filter((p) => p.team === team).length : 1);
+
 export const defOf = (body: Target): UnitDef | BuildingDef => (isBuilding(body) ? BUILDINGS[body.kind] : UNITS[body.kind]);
 export const unitDef = (unit: Unit): UnitDef => UNITS[unit.kind];
 export const buildingDef = (building: Building): BuildingDef => BUILDINGS[building.kind];

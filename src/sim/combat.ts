@@ -7,7 +7,7 @@ import { between, isBuilding, type Shot, type Spot, type Unit } from './state';
 import { modsOf } from './status';
 import { canHit, weaponOf } from './targeting';
 import type { Attack, Line, Proc, Traits } from './types';
-import { flies, gap, isFoe, sizeOf, type Target, type World } from './world';
+import { flies, gap, guardOf, isFoe, sizeOf, type Target, type World } from './world';
 import { work } from './work';
 import { lay } from './zones';
 
@@ -53,7 +53,7 @@ function force(w: World, from: Target, to: Target, attack: Attack): number {
   const { crit, stealth = 0, ramp } = fighterOf(from.kind).traits ?? {};
   let damage = between(w.state, attack.damage) * modsOf(from).power;
   if (crit && lucky(w, crit.chance)) damage *= crit.times;
-  if (isBuilding(from)) return damage * (1 + aidOf(w, from).power);
+  if (isBuilding(from)) return damage * (1 + aidOf(w, from).power) * guardOf(w.state, from);
   if (from.hidden) { damage += stealth; from.hidden = false; }
   if (ramp) damage += rampUp(from, to, ramp);
   return damage * from.weak;

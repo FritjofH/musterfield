@@ -4,9 +4,11 @@ import { SELL_SHARE } from '../data/balance';
 import { whyNever, whyNotYet } from '../sim/limits';
 import type { Match } from '../match';
 import type { Game } from '../sim/game';
-import { type Building, isBuilding, type Unit } from '../sim/state';
+import { type Building, type GameState, isBuilding, type Unit } from '../sim/state';
+import type { Attack } from '../sim/types';
 import { attackRows, buildingRows, priceOf, unitRows } from './describe';
 import { h } from './dom';
+import { guardOf } from '../sim/world';
 import { playerName } from './sides';
 
 export interface InspectorActions { upgrade(id: number, kind: string): void; sell(id: number): void; close(): void }
@@ -59,7 +61,7 @@ export class Inspector {
     const def = BUILDINGS[b.kind];
     return [
       this.head(def.name, b.team), ...builderOf(match, b), h('div', { class: 'dim' }, `${Math.ceil(b.hp)} / ${b.most} health`, b.building > 0 ? ' · being built' : ''),
-      ...(b.kind === 'castle' ? [h('p', { class: 'dim' }, def.text), ...attackRows(def.attack!)] : buildingRows(b.kind)),
+      ...(b.kind === 'castle' ? [h('p', { class: 'dim' }, def.text), ...attackRows(castleAttack(match.game.state, b))] : buildingRows(b.kind)),
       ...(b.statuses.some((s) => s.kind === 'stun') ? [h('div', { class: 'bad' }, 'Locked in ice: does nothing for now')] : []),
       ...nextOf(b), ...(b.owner === me && b.kind !== 'castle' ? [this.deeds(match.game, b)] : []),
     ];
@@ -73,6 +75,11 @@ export class Inspector {
     const { unit, name, text } = BUILDINGS[kind], no = b.building > 0 ? 'It is still being built.' : whyNotYet(game.state, b.owner, kind, b);
     return h('button', { class: 'primary', disabled: no !== null, title: no ?? text, onclick: () => this.actions.upgrade(b.id, kind) }, `${unit ? UNITS[unit].name : name} `, priceOf(kind), h('kbd', {}, ['U', 'I'][i] ?? ''), h('small', { class: no ? 'no' : '' }, no ?? text));
   }
+}
+
+function castleAttack(state: GameState, castle: Building): Attack {
+  const attack = BUILDINGS.castle.attack!, times = guardOf(state, castle);
+  return { ...attack, damage: [attack.damage[0] * times, attack.damage[1] * times] };
 }
 
 /** With partners it matters whose a building is. */

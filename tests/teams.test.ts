@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BROAD, boardFor, PLAINS } from '../src/data/board';
 import { FACTIONS } from '../src/factions';
 import { autoplay } from '../src/sim/autoplay';
+import { release } from '../src/sim/combat';
 import { Game, type Seat } from '../src/sim/game';
+import { spawnUnit } from '../src/sim/spawn';
 import { run } from './helpers';
 
 const seats: Seat[] = [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'elves' }, { team: 0, faction: 'clans' }, { team: 1, faction: 'deep' }];
@@ -20,6 +22,16 @@ describe('two against two', () => {
     expect(state.buildings.map((b) => b.kind)).toEqual(['castle', 'castle']);
     expect(world.castle(0).hp).toBeGreaterThan(alone.world.castle(0).hp);
     expect(world.castle(0).hp).toBe(world.castle(0).most);
+  });
+
+  it('a shared castle strikes once as hard for each partner', () => {
+    const blow = (list: Seat[]) => {
+      const { state, world } = Game.start({ seed: 1, seats: list }), { x, y } = world.castle(0);
+      const foe = spawnUnit(world, 'militia', 1, x + 6, y);
+      release(world, world.castle(0), foe);
+      return state.shots[0].damage;
+    };
+    expect(blow(seats)).toBe(2 * blow(seats.slice(0, 2)));
   });
 
   it('partners build anywhere on their side, each from their own purse, and sell only their own', () => {
