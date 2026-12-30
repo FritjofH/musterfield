@@ -1,3 +1,4 @@
+import { limitWord } from '../src/ui/words';
 import { describe, expect, it } from 'vitest';
 import { LEGENDS_MOST, SPECIALS_MOST } from '../src/data/balance';
 import { BUILDINGS, FACTIONS, UNITS } from '../src/factions';
@@ -89,8 +90,11 @@ describe('legends', () => {
     const game = rich(), build = (kind: string, x: number, y = 5) => game.dispatch(0, { type: 'build', kind, x, y }), [hall] = legends.filter(([k, d]) => k in FACTIONS.kingdom.buildings && !d.unit).map(([k]) => k);
     expect(LEGENDS_MOST).toBe(1);
     expect(build(hall, 11)).toBeNull();
-    expect(build(hall, 11, 9)).toMatch(/one/i);
+    expect(limitWord(game.state, 0, hall)).toBe('Built');
+    expect(build(hall, 11, 9)).toBe(`You already have your ${BUILDINGS[hall].name}. Only one is allowed.`);
+    expect(limitWord(game.state, 0, 'bombard')).toBeNull();
     for (let i = 0; i < SPECIALS_MOST; i++) expect(build('bombard', 11 + i * 2, 23)).toBeNull();
+    expect(limitWord(game.state, 0, 'bombard')).toBe('3 of 3');
   });
   it('their soldiers come at the end of a line of upgrades, once', () => {
     const game = rich(), at = [13, 17].map((x) => { game.dispatch(0, { type: 'build', kind: 'priory', x, y: 5 }); return game.state.buildings.at(-1)!; });

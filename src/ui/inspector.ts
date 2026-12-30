@@ -1,7 +1,7 @@
 import { TICKS } from '../data/balance';
 import { BUILDINGS, UNITS } from '../factions';
 import { SELL_SHARE } from '../data/balance';
-import { whyNotYet } from '../sim/limits';
+import { whyNever, whyNotYet } from '../sim/limits';
 import type { Match } from '../match';
 import type { Game } from '../sim/game';
 import { type Building, isBuilding, type Unit } from '../sim/state';
@@ -20,15 +20,15 @@ export class Inspector {
   update(match: Match, selected: number | null, kind: string | null): void {
     const { game } = match, me = match.watching ? null : match.me;
     const body = selected === null ? undefined : game.world.byId.get(selected);
-    const key = kind ?? (body ? `${body.id}${body.kind}${Math.ceil(body.hp)}${isBuilding(body) ? `${Math.ceil(body.timer / TICKS)}${body.building > 0}${body.statuses.length}${this.poor(game, me, body)}` : ''}` : '');
+    const never = kind && me !== null ? whyNever(game.state, me, kind) : null, key = kind ? `${kind}${never}` : (body ? `${body.id}${body.kind}${Math.ceil(body.hp)}${isBuilding(body) ? `${Math.ceil(body.timer / TICKS)}${body.building > 0}${body.statuses.length}${this.poor(game, me, body)}` : ''}` : '');
     if (key === this.key) return;
     this.key = key;
     this.root.hidden = key === '';
-    if (kind) this.root.replaceChildren(h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...buildingRows(kind));
+    if (kind) this.root.replaceChildren(h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...(never ? [h('div', { class: 'no' }, never)] : []), ...buildingRows(kind));
     else if (body) this.root.replaceChildren(...(isBuilding(body) ? this.building(game, me, body) : this.unit(body)));
   }
 
-  private poor(game: Game, me: number | null, b: Building): string { return me === null ? '' : (BUILDINGS[b.kind].upgrades ?? []).map((u) => Number(whyNotYet(game.state, me, u, b) !== null)).join(''); }
+  private poor(game: Game, me: number | null, b: Building): string { return me === null ? '' : (BUILDINGS[b.kind].upgrades ?? []).map((u) => whyNotYet(game.state, me, u, b)).join(); }
 
   private head(name: string, team: number): HTMLElement {
     return h('div', { class: 'head' }, h('h3', { class: `side${team}` }, name), h('button', { class: 'icon small', 'aria-label': 'Close', onclick: this.actions.close }, '✕'));
@@ -52,6 +52,6 @@ export class Inspector {
 
   private upgrade(game: Game, b: Building, kind: string, i: number): HTMLElement {
     const { unit, name, text } = BUILDINGS[kind], no = b.building > 0 ? 'It is still being built.' : whyNotYet(game.state, b.owner, kind, b);
-    return h('button', { class: 'primary', disabled: no !== null, title: no ?? text, onclick: () => this.actions.upgrade(b.id, kind) }, `${unit ? UNITS[unit].name : name} `, priceOf(kind), h('kbd', {}, ['U', 'I'][i] ?? ''), h('small', {}, text));
+    return h('button', { class: 'primary', disabled: no !== null, title: no ?? text, onclick: () => this.actions.upgrade(b.id, kind) }, `${unit ? UNITS[unit].name : name} `, priceOf(kind), h('kbd', {}, ['U', 'I'][i] ?? ''), h('small', { class: no ? 'no' : '' }, no ?? text));
   }
 }

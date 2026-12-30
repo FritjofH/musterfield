@@ -13,7 +13,7 @@ import { Pacer, rateFor } from './pacer';
 import { type Ghost, View } from './render/view';
 import { changeSettings, onSettings, settings } from './settings';
 import { whyNotHere } from './sim/build';
-import { whyNotYet } from './sim/limits';
+import { whyNever, whyNotYet } from './sim/limits';
 
 import type { GameEvent } from './sim/world';
 import { BuildMenu } from './ui/buildMenu';
@@ -169,6 +169,8 @@ export class App {
     const same = this.held === kind;
     this.letGo();
     if (same) return;
+    const never = whyNever(this.match.game.state, this.match.me, kind);
+    if (never) { this.say(never); return; }
     this.selected = null;
     this.held = kind;
     audio.play('pick');

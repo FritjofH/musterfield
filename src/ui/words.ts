@@ -1,8 +1,18 @@
+import { SPECIALS_MOST } from '../data/balance';
 import { UNITS } from '../factions';
+import { isLegend, whyNever } from '../sim/limits';
+import type { GameState } from '../sim/state';
 import type { Effect, Inflict, Line, Lot, Moment, Proc, Spell, StatusKind, Summon } from '../sim/types';
 
 export const percent = (share: number) => `${Math.round(share * 100)}%`;
 const both = (v: number, more: string, less: string) => (v > 0 ? more : less);
+
+/** In a word or two, why no more of a building may be had, however rich one is, or null. */
+export function limitWord(state: GameState, player: number, kind: string): string | null {
+  if (whyNever(state, player, kind) === null) return null;
+  if (!isLegend(kind)) return `${SPECIALS_MOST} of ${SPECIALS_MOST}`;
+  return state.rules.legends ? 'Built' : 'Not allowed';
+}
 
 /** What a status does, by its value. */
 export const STATUS: Record<StatusKind, (v: number) => string> = {

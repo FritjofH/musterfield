@@ -4,6 +4,7 @@ import type { GameState } from '../sim/state';
 import { cardKeys } from '../keys';
 import { priceOf } from './describe';
 import { h } from './dom';
+import { limitWord } from './words';
 import { armorSign, attackSign, sign } from './icons';
 
 /** The row of buildings. One key each, and what they send out at a glance. */
@@ -31,9 +32,9 @@ export class BuildMenu {
   kindOf(key: string): string | null { return this.kinds[this.keys.indexOf(key)] ?? null; }
 
   update(state: GameState, me: number, chosen: string | null): void {
-    const poor = this.kinds.map((k) => whyNotYet(state, me, k) !== null), key = `${poor}${chosen}`;
+    const poor = this.kinds.map((k) => whyNotYet(state, me, k) !== null), full = this.kinds.map((k) => limitWord(state, me, k)), key = `${poor}${full}${chosen}`;
     if (key === this.last) return;
     this.last = key;
-    this.cards.forEach((card, i) => { card.classList.toggle('poor', poor[i]); card.classList.toggle('chosen', this.kinds[i] === chosen); });
+    this.cards.forEach((card, i) => { card.classList.toggle('poor', poor[i]); card.toggleAttribute('data-full', full[i] !== null); if (full[i]) card.dataset.full = full[i]!; card.classList.toggle('chosen', this.kinds[i] === chosen); });
   }
 }
