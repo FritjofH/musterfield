@@ -15,7 +15,7 @@ it('whole matches end exactly as they always did', () => {
   expect(ends).toMatchInlineSnapshot(`
     [
       "36441408",
-      "a9c8e97b",
+      "a6b26aaa",
     ]
   `);
 });

@@ -81,16 +81,19 @@ function unitWorth(kind: string, { style, enemy, army }: View, before?: string):
   return (value(kind) * all - value(before) * old) / (all - old);
 }
 
-/** An army needs somebody in front, somebody who breaks buildings, and somebody who can shoot up. */
+/** An army needs somebody in front, somebody who shoots from behind them, somebody who breaks buildings, and somebody who can shoot up. */
 function needOf(def: BuildingDef, view: View): number {
-  const alarm = alarmOver(def, view), front = shareOf(view.army, (u) => u.attack.range < 1.5);
+  const alarm = alarmOver(def, view), front = shareOf(view.army, (u) => u.attack.range < 1.5), behind = shareOf(view.army, (u) => u.attack.range >= 1.5);
   switch (def.role) {
     case 'antiair': return shareOf(view.enemy, flies) * 4 * view.style.counters + alarm - 1;
     case 'siege': return wantsSiege(view) ? 1.6 : 0.2;
-    case 'melee': case 'support': return front < 0.35 ? 1.6 : 1;
-    default: return (front < 0.25 ? 0.6 : 1) * alarm;
+    case 'melee': case 'support': return front < 0.35 ? 1.6 : lacks(behind);
+    default: return (front < 0.25 ? 0.3 : 1 / lacks(behind)) * alarm;
   }
 }
+
+/** What more of those in front is worth, by the share of the army that is behind them. */
+const lacks = (behind: number) => (behind < 0.25 ? 0.4 : 1);
 
 const flies = (u: UnitDef) => u.flying === true;
 
