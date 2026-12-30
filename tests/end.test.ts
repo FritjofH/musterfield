@@ -40,6 +40,20 @@ const open = (bots: (StyleName | null)[] = [null, 'easy'], series = new Series(1
   return { match, ways, click: (text: string) => ui.find(text)!.dispatchEvent(new Event('click')) };
 };
 
+const endedBy = (hp: number) => {
+  const match = new LocalMatch({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'undead' }], bots: [null, 'easy'] });
+  match.game.world.castle(1).hp = hp;
+  match.game.state.winner = 0;
+  endPage(match, new Series(1), { again: vi.fn(), leave: vi.fn(), shut: vi.fn() });
+  return ui.all;
+};
+
+it('says a castle fell only when it did, and otherwise who gave up', () => {
+  expect(endedBy(0)).toContain('The enemy castle fell after');
+  ui = new Fake();
+  expect(endedBy(900)).toContain('The enemy gave up after');
+});
+
 it('closing the end page tells the game, so that it can show another way on', () => {
   const { ways, click } = open();
   click('✕');

@@ -47,7 +47,7 @@ export class Scout {
   private side(title: string, army: Army, team: number): HTMLElement {
     return h('section', {}, h('h4', { class: `side${team}` }, title),
       this.bar(mixOf(army, (k) => UNITS[k].attack.type), (t: AttackType) => [attackSign(t, 14), attackColor(t), ATTACK_NAMES[t]]), this.bar(mixOf(army, (k) => UNITS[k].armorType), (t: ArmorType) => [armorSign(t, 14), armorColor(t), ARMOR_NAMES[t]]),
-      h('ul', {}, ...[...army].sort((a, b) => b[1] - a[1]).slice(0, LISTED).map(([kind, many]) => h('li', {}, attackSign(UNITS[kind].attack.type, 14), armorSign(UNITS[kind].armorType, 14), h('span', {}, UNITS[kind].name), h('small', {}, `${many.toFixed(1)}/min`))), army.size > LISTED && h('li', { class: 'dim' }, `and ${army.size - LISTED} other kinds`)));
+      h('ul', {}, ...[...army].sort((a, b) => b[1] - a[1]).slice(0, LISTED).map(([kind, many]) => h('li', {}, attackSign(UNITS[kind].attack.type, 14), armorSign(UNITS[kind].armorType, 14), h('span', {}, UNITS[kind].name), h('small', {}, `${many.toFixed(1)}/min`))), army.size > LISTED && h('li', { class: 'dim' }, `and ${army.size - LISTED} more`)));
   }
 
   private bar<T extends string>(mix: [T, number][], look: (t: T) => [Node, string, string]): HTMLElement {

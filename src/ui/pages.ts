@@ -74,14 +74,21 @@ function scoreOf({ rounds, wins, winner }: Series, mine: number): string {
 /** What can come after a match. `shut` is called when the page is closed without a choice. */
 export interface WaysOn { again(): void; leave(): void; shut(): void }
 
+/** A castle that still stands was given up. */
+function howItEnded({ game: { state, world }, watching, me }: Match): string {
+  const loser = 1 - (state.winner ?? 0), fell = world.castle(loser).hp <= 0, mine = state.players[me].team === loser;
+  if (watching) return fell ? `The ${TEAM_NAMES[loser].toLowerCase()} castle fell` : `${TEAM_NAMES[loser]} gave up`;
+  if (mine) return fell ? 'Your castle fell' : 'You gave up';
+  return fell ? 'The enemy castle fell' : 'The enemy gave up';
+}
+
 export function endPage(match: Match, series: Series, { again, leave, shut }: WaysOn): void {
   let next = shut;
   const go = (way: () => void) => () => { next = way; close(); };
   const { state } = match.game, won = state.winner === state.players[match.me].team, title = match.watching ? `${TEAM_NAMES[state.winner ?? 0]} wins` : won ? 'Victory' : 'Defeat';
-  const fallen = match.watching ? `The ${TEAM_NAMES[1 - (state.winner ?? 0)].toLowerCase()}` : won ? 'The enemy' : 'Your';
   const close = openPage(title, h('div', { class: 'end' },
     series.rounds > 1 ? h('p', { class: 'score' }, scoreOf(series, state.players[match.me].team)) : '',
-    h('p', {}, `${fallen} castle fell after ${Math.floor(state.tick / 1200)} minutes and ${Math.floor((state.tick / 20) % 60)} seconds.`),
+    h('p', {}, `${howItEnded(match)} after ${Math.floor(state.tick / 1200)} minutes and ${Math.floor((state.tick / 20) % 60)} seconds.`),
     hourOf(state.tick) === 'crumble' ? h('p', {}, `Both castles had been crumbling since minute ${TWILIGHT.crumbles}, equally fast. The one with less health left falls first.`) : '',
     h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ...seatsInOrder(match).map((seat) => ledger(match, seat))),
     h('div', { class: 'go' }, h('button', { class: 'primary', onclick: go(again) }, onwards(series)), h('button', { onclick: go(leave) }, 'To the title'))), { width: '760px', onClose: () => next() });
