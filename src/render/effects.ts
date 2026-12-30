@@ -126,7 +126,7 @@ export class Effects {
   /** Somebody shows a place: rings that spread, and a glow above it. */
   ping(x: number, y: number, c: THREE.Color): void {
     this.sparks.add(x - MID_X, 0.4, y - MID_Z, { count: 26, color: c, speed: 0.5, size: 0.22, life: 2.4, up: 3, fall: 0.2, spread: 0.3 });
-    for (const size of [2, 3.4, 5]) this.waves.push({ at: { x, y }, size, color: c, born: this.time, life: size * 0.6 });
+    for (const size of [2.2, 4.4]) this.waves.push({ at: { x, y }, size, color: c.clone().multiplyScalar(0.45), born: this.time, life: size * 0.6 });
   }
 
   /** A ring that closes in on the place where a shell will come down. */

@@ -67,10 +67,11 @@ export class Link {
   /** `first` hears whether it worked. Later on, failures lead to new tries instead. */
   private open(spare = false, first?: (why: string | null) => void) {
     const socket = new WebSocket(`${relayAddress().replace(/^http/, 'ws')}/rooms/${this.code}`);
-    let refused = UNREACHABLE;
+    // A socket does not tell why it could not be opened.
+    let refused: string | null = null;
     this.socket = socket;
     socket.onopen = () => {
-      refused = 'There is no room with that code.';
+      refused = UNREACHABLE;
       this.send({ t: 'hello', v: PROTOCOL, rules: __RULES__, name: this.name, key: this.key, spare, ...this.progress() });
     };
     socket.onmessage = ({ data }) => {
@@ -82,9 +83,16 @@ export class Link {
       first?.(null);
     };
     socket.onclose = ({ code }) => {
-      if (first && this.room === null) first(refused);
-      else this.lost(code, refused);
+      if (first && this.room === null) void this.explain(refused).then(first);
+      else this.lost(code, refused ?? UNREACHABLE);
     };
+  }
+
+  /** A relay that answers knows no such room; one that does not cannot be reached. */
+  private async explain(refused: string | null): Promise<string> {
+    if (refused) return refused;
+    const answer = await fetch(`${relayAddress()}/rooms/${this.code}`).catch(() => null);
+    return answer?.status === 404 ? 'There is no room with that code.' : UNREACHABLE;
   }
 
   private lost(code: number, why: string) {
