@@ -28,10 +28,15 @@ function heading(w: World, unit: Unit, target: Target | null): void {
 /** Whether another unit stays where it is, and is not the one to walk up to. */
 const stands = (unit: Unit, other: Unit) => other !== unit && !other.moving && other.id !== unit.target;
 
-/** How far somebody who stands there turns a unit that walks along `dir`: below zero to one side, above to the other. */
+function blocks(unit: Unit, other: Unit): boolean {
+  if (!stands(unit, other)) return false;
+  const ahead = (other.x - unit.x) * dir.x + (other.y - unit.y) * dir.y;
+  return ahead > 0 && ahead <= NEAR;
+}
+
+/** How far somebody who stands ahead turns a unit that walks along `dir`: below zero to one side, above to the other. */
 function aside(unit: Unit, other: Unit): number {
   const dx = other.x - unit.x, dy = other.y - unit.y, ahead = dx * dir.x + dy * dir.y;
-  if (ahead <= 0 || ahead > NEAR) return 0;
   const across = dir.x * dy - dir.y * dx, room = unitDef(unit).radius + unitDef(other).radius;
   if (Math.abs(across) >= room) return 0;
   const turn = 1 - ahead / NEAR;
@@ -41,7 +46,7 @@ function aside(unit: Unit, other: Unit): number {
 function sideWithRoom(w: World, unit: Unit): number {
   const { flying } = unitDef(unit);
   let side = 0;
-  w.hash.near(unit.x, unit.y, NEAR, (other) => { if (stands(unit, other) && unitDef(other).flying === flying) side += aside(unit, other); });
+  w.hash.near(unit.x, unit.y, NEAR, (other) => { if (blocks(unit, other) && unitDef(other).flying === flying) side += aside(unit, other); });
   return side;
 }
 
@@ -96,20 +101,22 @@ export function settle(w: World): void {
   const { units } = w.state;
   w.hash.fill(units);
   pushes.length = 0;
-  for (const unit of units) pushes.push(...pushOn(w, unit));
+  for (const unit of units) pushOn(w, unit);
   units.forEach((unit, i) => { if (pushes[i * 2] !== 0 || pushes[i * 2 + 1] !== 0) shift(w, unit, pushes[i * 2], pushes[i * 2 + 1]); });
 }
 
-function pushOn(w: World, unit: Unit): [number, number] {
-  const { flying, radius } = unitDef(unit), weight = unit.moving ? PUSH : HEAVY;
+function pushOn(w: World, unit: Unit): void {
+  const { flying, radius } = unitDef(unit), weight = unit.moving ? PUSH : HEAVY, reach = radius + WIDEST, far = reach * reach;
   let px = 0, py = 0;
-  w.hash.near(unit.x, unit.y, radius + WIDEST, (other) => {
-    if (other === unit || unitDef(other).flying !== flying) return;
-    const over = -gap(unit.x, unit.y, radius, other);
+  w.hash.near(unit.x, unit.y, reach, (other) => {
+    const dx = unit.x - other.x, dy = unit.y - other.y, square = dx * dx + dy * dy;
+    // Most are too far away. Looking them up first took longer than all the rest.
+    if (square > far || other === unit) return;
+    if (unitDef(other).flying !== flying) return;
+    const over = -gap(unit.x, unit.y, radius, other), length = Math.sqrt(square);
     if (over <= 0) return;
-    const dx = unit.x - other.x, dy = unit.y - other.y, length = Math.sqrt(dx * dx + dy * dy);
     if (length > 0) { px += (dx / length) * over * weight; py += (dy / length) * over * weight; }
     else { py += (unit.id > other.id ? over : -over) * weight; }
   });
-  return [px, py];
+  pushes.push(px, py);
 }
