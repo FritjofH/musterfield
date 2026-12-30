@@ -32,7 +32,7 @@ export function effectWords(e: Effect, patch?: number): string[] {
   return (Object.entries(SAYS) as [keyof Effect, (value: unknown, each: string) => string][]).flatMap(([what, say]) => (kept[what] ? [say(kept[what], patch ? ' a second' : '')] : []));
 }
 
-export const lotWords = (lots: Lot[]) => { const all = lots.reduce((sum, l) => sum + l.weight, 0); return `by lot: ${lots.map((l) => `${percent(l.weight / all)} ${effectWords(l).join(', ') || 'nothing'}`).join('; ')}`; };
+export const lotWords = (lots: Lot[]) => { const all = lots.reduce((sum, l) => sum + l.weight, 0); return `one of these: ${lots.map((l) => `${percent(l.weight / all)} ${effectWords(l).join(', ') || 'nothing'}`).join('; ')}`; };
 export const lineWords = ({ length }: Line) => `all in a line of ${length} cells`;
 
 export function procWords(p: Proc): string {

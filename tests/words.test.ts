@@ -45,7 +45,7 @@ it('tells what buildings do in words', () => {
       "Every 20 s, a random enemy: makes it change sides.",
       "Every 20 s, a random enemy on the ground, a wave 6 cells wide rolls through: 90 spell damage.",
       "Every 20 s, a random enemy and all of its kind: kills outright.",
-      "Every 20 s, a random enemy: by lot: 25% 100 spell damage; 75% nothing.",
+      "Every 20 s, a random enemy: one of these: 25% 100 spell damage; 75% nothing.",
       "Every 20 s, one of yours: kills outright, your other special buildings wait 5 s less.",
       "Every 20 s, at its door: calls up 3 Militia for 20 s.",
       "Your buildings within 5 cells: special ones wait 20% less, towers do 30% more damage, 4 armour, new soldiers have 40 more health.",

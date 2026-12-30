@@ -37,8 +37,8 @@ function choices(start: Start, set: (change: Partial<Start>) => void): HTMLEleme
   const factions = Object.values(FACTIONS).map((f): Option<string> => [f.id, f.name]);
   return [
     choice('Opponent', '', LEVELS, start.level, (level) => set({ level })),
-    choice('You lead', FACTIONS[start.mine]?.text ?? 'Whoever the lot falls on.', [...factions, [ANY, 'By lot']], start.mine, (mine) => set({ mine })),
-    choice('Against', '', [...factions, [ANY, 'By lot'], [SAME, 'The same']], start.theirs, (theirs) => set({ theirs })),
+    choice('You lead', FACTIONS[start.mine]?.text ?? 'A faction chosen at random.', [...factions, [ANY, 'Random']], start.mine, (mine) => set({ mine })),
+    choice('Against', '', [...factions, [ANY, 'Random'], [SAME, 'The same']], start.theirs, (theirs) => set({ theirs })),
     h('fieldset', {}, h('legend', {}, 'Rules'), h('div', { class: 'names' },
       option('Best of three', start.rounds === 3, () => set({ rounds: start.rounds === 3 ? 1 : 3 }), 'Whoever wins two rounds wins'),
       option('Rich start', start.rich, () => set({ rich: !start.rich }), 'Four times the gold and timber'),
