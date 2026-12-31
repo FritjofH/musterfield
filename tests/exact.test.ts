@@ -14,8 +14,8 @@ it('whole matches end exactly as they always did', () => {
   const ends = [autoplay(1, [kingdom('rush'), kingdom('counter')]), autoplay(2, [kingdom('air'), kingdom('fortress')])].map(({ state }) => fingerprint(state));
   expect(ends).toMatchInlineSnapshot(`
     [
-      "58403075",
-      "3d7e7724",
+      "8787db62",
+      "6a2543b8",
     ]
   `);
 });

@@ -9,7 +9,7 @@ export const DAMAGE: Record<AttackType, Record<ArmorType, number>> = {
   normal: row(0.8, 1.5, 1, 1.05, 0.6, 0.25, 0.5),
   pierce: row(1.5, 1, 0.8, 1.05, 0.6, 0.25, 0.45),
   magic: row(1, 0.8, 1.5, 1.05, 0.6, 0.25, 0.4),
-  siege: row(0.5, 0.5, 0.5, 0.7, 0.4, 0.2, 1.6),
+  siege: row(0.35, 0.35, 0.35, 0.5, 0.3, 0.15, 1.9),
   hero: row(1.1, 1.1, 1.1, 1.1, 0.6, 0.4, 0.6),
   chaos: row(1, 1, 1, 1, 1, 1, 1),
   spell: row(1, 1, 1, 1, 0.7, 0.25, 1),
