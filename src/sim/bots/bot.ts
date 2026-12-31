@@ -7,7 +7,7 @@ import { random, type Unit } from '../state';
 import { gap } from '../world';
 import { type Option, options, type Style } from './plan';
 import { siteFor } from './site';
-import { STYLES, type StyleName } from './styles';
+import { paceOf, STYLES, type StyleName } from './styles';
 
 /** How likely it is to think again about what it saves for, per second. More often, and it only ever buys what is cheap. */
 const FORGETS = 0.02;
@@ -30,9 +30,10 @@ export class Bot {
   move(): Command | null {
     const { state } = this.game;
     if (state.tick < this.next || state.winner !== null) return null;
-    this.next = state.tick + ticks(this.style.every);
+    const { every, rest } = paceOf(this.style, state);
+    this.next = state.tick + ticks(every);
     const move = this.help() ?? this.grow();
-    if (move) this.next += ticks(this.style.rest);
+    if (move) this.next += ticks(rest);
     return move;
   }
 
