@@ -104,3 +104,21 @@ describe('a building of the first seat', () => {
     expect(match.submit({ type: 'sell', id })).toBeNull();
   });
 });
+
+it('partners see their shared castle once, below both, and not as the work of one of them', () => {
+  const faction = 'kingdom', match = new LocalMatch({ seed: 5, seats: [0, 1, 0, 1].map((team) => ({ team, faction })), bots: [null, 'easy', 'easy', 'easy'] }), { state } = match.game;
+  state.winner = 0;
+  Object.assign(state.players[0], { dealt: { castle: 9000, militia: 70 }, kills: { castle: 12 } });
+  endPage(match, new Series(1), { again: vi.fn(), leave: vi.fn(), shut: vi.fn() });
+  expect(ui.all).toContain('Your shared castle: 9,000 damage, 12 kills');
+  expect(ui.all).toContain('Their shared castle: 0 damage, 0 kills');
+  expect(ui.find('Castle')).toBeUndefined();
+});
+it('whoever plays alone sees the castle in the list', () => {
+  const { match } = open();
+  match.game.state.players[0].dealt.castle = 9000;
+  ui = fakePage();
+  endPage(match, new Series(1), { again: vi.fn(), leave: vi.fn(), shut: vi.fn() });
+  expect(ui.find('Castle')).toBeDefined();
+  expect(ui.all).not.toContain('shared castle');
+});

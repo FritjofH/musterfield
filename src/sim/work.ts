@@ -32,7 +32,7 @@ const CHANGE: Steps = {
   heal: (_, { to }, heal) => { to.hp = Math.min(to.most, to.hp + heal); },
   purge: (_, { by, to }) => { to.statuses = to.statuses.filter((s) => isHarmful(s) !== (by.team === to.team)); },
   turns: (w, { by, to }) => { if (isCommon(to)) turn(w, by, to); },
-  inflict: (w, { by, to }, list) => { for (const status of list) inflict(w, to, status, by.owner); },
+  inflict: (w, { by, to }, list) => { for (const status of list) inflict(w, to, status, by); },
 };
 const inOrder = (steps: Steps) => Object.entries(steps) as [keyof Effect, (w: World, act: Act, value: unknown) => void][];
 const HARMS = inOrder(HARM), CHANGES = inOrder(CHANGE);

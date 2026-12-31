@@ -32,7 +32,7 @@ function shine(w: World, from: Target): void {
   if (isBuilding(from) && from.building > 0) return;
   for (const { radius, side, kind, value, only } of defOf(from).traits?.auras ?? []) {
     const isMeant = (other: Unit) => (other.team === from.team) === (side === 'ally') && isAmong(other, only);
-    for (const other of within(w, isMeant, from, radius)) inflict(w, other, { kind, value, seconds: (AURA_EVERY + 1) / TICKS }, from.owner);
+    for (const other of within(w, isMeant, from, radius)) inflict(w, other, { kind, value, seconds: (AURA_EVERY + 1) / TICKS }, from);
   }
 }
 
@@ -74,8 +74,8 @@ const isLow = ({ hp, most }: Unit) => hp > 0 && hp < most * LOW;
 const mend = (unit: Unit, health: number) => { if (health > 0 && unit.hp < unit.most) unit.hp = Math.min(unit.most, unit.hp + health / TICKS); };
 
 function poisoner(w: World, unit: Unit) {
-  const by = unit.statuses.find((s) => s.kind === 'poison')?.by ?? 0;
-  return { id: 0, kind: 'poison', owner: by, team: w.state.players[by].team };
+  const { by: owner, from: kind } = unit.statuses.find((s) => s.kind === 'poison')!;
+  return { id: 0, kind, owner, team: w.state.players[owner].team };
 }
 
 /** The blow has begun and only has to land. */

@@ -51,10 +51,27 @@ function curve(title: string, samples: Sample[], key: keyof Sample): HTMLElement
   return h('figure', {}, h('figcaption', {}, title), markup(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${[0, 1].map((t) => `<polyline fill="none" stroke="${TEAM_COLORS[t]}" stroke-width="2.5" points="${line(t)}"/>`).join('')}</svg>`));
 }
 
+const nameOf = (kind: string) => UNITS[kind]?.name ?? BUILDINGS[kind]?.name ?? 'Rescue';
+const isShared = ({ game }: Match, team: number) => game.state.players.filter((p) => p.team === team).length > 1;
+const amount = (damage: number) => Math.round(damage).toLocaleString('en');
+
 function ledger(match: Match, seat: number): HTMLElement {
-  const { dealt, kills } = match.game.state.players[seat], list = Object.entries(dealt).sort((a, b) => b[1] - a[1]).slice(0, 7), most = list[0]?.[1] ?? 1, nameOf = (k: string) => UNITS[k]?.name ?? BUILDINGS[k]?.name ?? (k === 'rescue' ? 'Rescue' : 'Poison');
-  return h('section', {}, h('h3', { class: `side${match.game.state.players[seat].team}` }, playerName(match, seat)), h('table', { class: 'ledger' }, h('tr', {}, h('th', {}), h('th', {}, 'Damage'), h('th', {}, 'Kills')),
-    ...list.map(([kind, damage]) => h('tr', {}, h('th', {}, nameOf(kind)), h('td', { style: `--share:${damage / most}` }, Math.round(damage).toLocaleString('en')), h('td', {}, String(kills[kind] ?? 0))))));
+  const { dealt, kills, team } = match.game.state.players[seat], counts = ([kind]: [string, number]) => kind !== 'castle' || !isShared(match, team);
+  const list = Object.entries(dealt).filter(counts).sort((a, b) => b[1] - a[1]).slice(0, 7), most = list[0]?.[1] ?? 1;
+  return h('section', {}, h('h3', { class: `side${team}` }, playerName(match, seat)), h('table', { class: 'ledger' }, h('tr', {}, h('th', {}), h('th', {}, 'Damage'), h('th', {}, 'Kills')),
+    ...list.map(([kind, damage]) => h('tr', {}, h('th', {}, nameOf(kind)), h('td', { style: `--share:${damage / most}` }, amount(damage)), h('td', {}, String(kills[kind] ?? 0))))));
+}
+
+/** The castle of partners belongs to neither of them alone. */
+function sharedCastle({ me, watching, game: { state: { players } } }: Match, team: number): HTMLElement {
+  const { dealt, kills } = players.find((p) => p.team === team)!, whose = watching ? `${TEAM_NAMES[team]}'s` : players[me].team === team ? 'Your' : 'Their';
+  return h('p', { class: `shared side${team}` }, `${whose} shared castle: ${amount(dealt.castle ?? 0)} damage, ${kills.castle ?? 0} kills`);
+}
+
+/** The players of one's own side, then the others, and below each pair what the two share. */
+function ledgers(match: Match): HTMLElement[] {
+  const { players } = match.game.state, mine = players[match.me].team, seats = seatsInOrder(match);
+  return [mine, 1 - mine].flatMap((team) => [...seats.filter((seat) => players[seat].team === team).map((seat) => ledger(match, seat)), ...(isShared(match, team) ? [sharedCastle(match, team)] : [])]);
 }
 
 /** One's own side first, and oneself before a partner. */
@@ -90,6 +107,6 @@ export function endPage(match: Match, series: Series, { again, leave, shut }: Wa
     series.rounds > 1 ? h('p', { class: 'score' }, scoreOf(series, state.players[match.me].team)) : '',
     h('p', {}, `${howItEnded(match)} after ${Math.floor(state.tick / 1200)} minutes and ${Math.floor((state.tick / 20) % 60)} seconds.`),
     hourOf(state.tick) === 'crumble' ? h('p', {}, `Both castles had been crumbling since minute ${TWILIGHT.crumbles}, equally fast. The one with less health left falls first.`) : '',
-    h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ...seatsInOrder(match).map((seat) => ledger(match, seat))),
+    h('div', { class: 'curves' }, curve('Strength of what is sent out', match.samples, 'army'), curve('Income', match.samples, 'income')), h('div', { class: 'ledgers' }, ...ledgers(match)),
     h('div', { class: 'go' }, h('button', { class: 'primary', onclick: go(again) }, onwards(series)), h('button', { onclick: go(leave) }, 'To the title'))), { width: '760px', onClose: () => next() });
 }

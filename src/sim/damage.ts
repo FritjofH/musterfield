@@ -61,7 +61,8 @@ const hardnessOf = (w: World, body: Target) => armorOf(body) + (isBuilding(body)
 function killed(w: World, body: Target, by: Source): void {
   const { kills } = w.state.players[by.owner];
   if (by.team === body.team) return;
-  earn(w.state.players[by.owner], bountyOf(body));
+  const heirs = by.kind === 'castle' ? w.state.players.filter((p) => p.team === by.team) : [w.state.players[by.owner]];
+  for (const heir of heirs) earn(heir, bountyOf(body) / heirs.length);
   kills[by.kind] = (kills[by.kind] ?? 0) + 1;
   if (!isBuilding(body)) avenge(w, body, w.living(by.id));
 }

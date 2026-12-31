@@ -31,12 +31,12 @@ describe('damage', () => {
 describe('statuses', () => {
   it('do not add up, and the stronger one counts', () => {
     const { world } = duel(), unit = spawnUnit(world, 'militia', 0, 30, 16);
-    for (const value of [0.2, 0.4, 0.3]) inflict(world, unit, { kind: 'slow', value, seconds: 5 }, 1);
+    for (const value of [0.2, 0.4, 0.3]) inflict(world, unit, { kind: 'slow', value, seconds: 5 }, { kind: 'militia', owner: 1 });
     expect(modsOf(unit).move).toBeCloseTo(0.6, 9);
   });
   it('run out', () => {
     const game = duel(), unit = spawnUnit(game.world, 'militia', 0, 30, 16);
-    inflict(game.world, unit, { kind: 'stun', value: 1, seconds: 2 }, 1);
+    inflict(game.world, unit, { kind: 'stun', value: 1, seconds: 2 }, { kind: 'militia', owner: 1 });
     run(game, 1.9);
     expect(unit.x).toBe(30);
     run(game, 1);

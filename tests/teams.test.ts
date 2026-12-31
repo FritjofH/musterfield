@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BROAD, boardFor, PLAINS } from '../src/data/board';
-import { FACTIONS } from '../src/factions';
+import { FACTIONS, UNITS } from '../src/factions';
 import { autoplay } from '../src/sim/autoplay';
 import { release } from '../src/sim/combat';
+import { hurt } from '../src/sim/damage';
 import { Game, type Seat } from '../src/sim/game';
 import { spawnUnit } from '../src/sim/spawn';
 import { run } from './helpers';
@@ -32,6 +33,13 @@ describe('two against two', () => {
       return state.shots[0].damage;
     };
     expect(blow(seats)).toBe(2 * blow(seats.slice(0, 2)));
+  });
+
+  it('partners share the gold for whom their castle kills', () => {
+    const { state, world } = four(), { id, kind, owner, team } = world.castle(0), before = state.players.map((p) => p.gold);
+    hurt(world, spawnUnit(world, 'militia', 1, 20, 16), 1e5, 'chaos', { id, kind, owner, team });
+    const got = state.players.map((p, i) => p.gold - before[i]);
+    expect(got).toEqual([UNITS.militia.bounty / 2, 0, UNITS.militia.bounty / 2, 0]);
   });
 
   it('partners build anywhere on their side, each from their own purse, and sell only their own', () => {

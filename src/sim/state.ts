@@ -46,7 +46,7 @@ export interface Team { castle: number }
 /** A place on the board; whatever stands somewhere is one too. */
 export interface Spot { x: number; y: number }
 
-export interface Status { kind: StatusKind; value: number; until: number; by: number }
+export interface Status { kind: StatusKind; value: number; until: number; by: number; from: string }
 
 /** What units and buildings have in common: all that can be hit. */
 interface Body {

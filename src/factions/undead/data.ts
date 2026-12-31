@@ -6,23 +6,23 @@ const melee = (type: Attack['type'], damage: [number, number], cooldown: number)
 const units: Record<string, UnitDef> = {
   shambler: {
     name: 'Shambler', text: 'Slow and cheap. Its stench wears down everyone who fights it.', role: 'melee',
-    hp: 708, regen: 0.25, armor: 3, armorType: 'medium', speed: 2.4, radius: 0.34, bounty: 4, attack: melee('normal', [61, 69], 1.6),
+    hp: 743, regen: 0.25, armor: 3, armorType: 'medium', speed: 2.4, radius: 0.34, bounty: 4, attack: melee('normal', [64, 72], 1.6),
     traits: { auras: [{ radius: 1.6, side: 'enemy', kind: 'poison', value: 3 }] },
   },
   rotbelly: {
     name: 'Rotbelly', text: 'A bloated wall of flesh that poisons what it hits, and bursts over its killer.', role: 'melee',
-    hp: 1595, regen: 1, armor: 5, armorType: 'unarmored', speed: 2.4, radius: 0.42, bounty: 10, attack: melee('normal', [112, 125], 1.7),
+    hp: 1675, regen: 1, armor: 5, armorType: 'unarmored', speed: 2.4, radius: 0.42, bounty: 10, attack: melee('normal', [118, 131], 1.7),
     traits: { revenge: 90, auras: [{ radius: 2, side: 'enemy', kind: 'poison', value: 8 }], procs: [{ chance: 0.35, inflict: [{ kind: 'poison', value: 14, seconds: 6 }, { kind: 'slow', value: 0.2, seconds: 6 }] }] },
   },
   boneArcher: {
     name: 'Bone Archer', text: 'Hits ground and air, and its barbed arrows open up armour.', role: 'ranged',
-    hp: 252, regen: 0.25, armor: 1, armorType: 'medium', speed: 2.7, radius: 0.32, bounty: 5,
-    attack: { type: 'pierce', damage: [32, 38], cooldown: 1.5, range: 5, hits: ALL, shot: 14 }, traits: { procs: [{ chance: 0.25, inflict: [{ kind: 'armor', value: -3, seconds: 6 }] }] },
+    hp: 265, regen: 0.25, armor: 1, armorType: 'medium', speed: 2.7, radius: 0.32, bounty: 5,
+    attack: { type: 'pierce', damage: [34, 40], cooldown: 1.5, range: 5, hits: ALL, shot: 14 }, traits: { procs: [{ chance: 0.25, inflict: [{ kind: 'armor', value: -3, seconds: 6 }] }] },
   },
   gravecaller: {
     name: 'Gravecaller', text: 'Raises the fallen of both sides as skeletons. Fragile when caught.', role: 'caster',
-    hp: 242, regen: 0.5, mana: { most: 150, start: 80, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.7, radius: 0.42, bounty: 7,
-    attack: { type: 'magic', damage: [42, 48], cooldown: 1.6, range: 4.5, hits: ALL, shot: 12 },
+    hp: 254, regen: 0.5, mana: { most: 150, start: 80, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.7, radius: 0.42, bounty: 7,
+    attack: { type: 'magic', damage: [44, 50], cooldown: 1.6, range: 4.5, hits: ALL, shot: 12 },
     traits: { spells: [{ name: 'Call the Fallen', cooldown: 24, mana: 40, range: 6, aim: 'corpse', raise: 'risenBones' }] },
   },
   risenBones: {
@@ -31,18 +31,18 @@ const units: Record<string, UnitDef> = {
   },
   wailer: {
     name: 'Wailer', text: 'A weeping ghost that slows and weakens enemies. Few attacks hurt it much.', role: 'support',
-    hp: 373, regen: 0.5, mana: { most: 140, start: 60, regen: 2.5 }, armor: 2, armorType: 'divine', speed: 2.7, radius: 0.42, bounty: 11,
-    attack: { type: 'magic', damage: [59, 70], cooldown: 1.6, range: 4, hits: ALL, shot: 11 },
+    hp: 392, regen: 0.5, mana: { most: 140, start: 60, regen: 2.5 }, armor: 2, armorType: 'divine', speed: 2.7, radius: 0.42, bounty: 11,
+    attack: { type: 'magic', damage: [62, 74], cooldown: 1.6, range: 4, hits: ALL, shot: 11 },
     traits: { auras: [{ radius: 4.5, side: 'enemy', kind: 'power', value: -0.15 }], spells: [{ name: 'Lament', cooldown: 10, mana: 30, range: 6, aim: 'enemy', radius: 1.8, inflict: [{ kind: 'slow', value: 0.3, seconds: 7 }] }] },
   },
   nightkin: {
     name: 'Nightkin', text: 'Heals by striking, and those it kills rise for you. Weak when shot from afar.', role: 'melee',
-    hp: 642, regen: 0.5, armor: 3, armorType: 'hero', speed: 3, radius: 0.34, bounty: 8, attack: melee('normal', [51, 60], 1.35),
+    hp: 674, regen: 0.5, armor: 3, armorType: 'hero', speed: 3, radius: 0.34, bounty: 8, attack: melee('normal', [54, 63], 1.35),
     traits: { leech: 0.35, convert: 'risenBones' },
   },
   bloodCountess: {
     name: 'Blood Countess', text: 'A fast killer whose presence lets all friends nearby drink life.', role: 'melee',
-    hp: 1233, regen: 1, armor: 5, armorType: 'hero', speed: 3.2, radius: 0.38, bounty: 16, attack: melee('normal', [88, 104], 1.1),
+    hp: 1295, regen: 1, armor: 5, armorType: 'hero', speed: 3.2, radius: 0.38, bounty: 16, attack: melee('normal', [92, 109], 1.1),
     traits: { leech: 0.35, convert: 'risenBones', auras: [{ radius: 4.5, side: 'ally', kind: 'leech', value: 0.2 }] },
   },
   charnelGiant: {
@@ -58,8 +58,8 @@ const units: Record<string, UnitDef> = {
   },
   boneLord: {
     name: 'Bone Lord', text: 'Raises the fallen two at a time.', role: 'caster',
-    hp: 364, regen: 1, mana: { most: 200, start: 100, regen: 3 }, armor: 2, armorType: 'unarmored', speed: 2.6, radius: 0.51, bounty: 14,
-    attack: { type: 'magic', damage: [42, 49], cooldown: 1.8, range: 5, hits: ALL, shot: 12 },
+    hp: 382, regen: 1, mana: { most: 200, start: 100, regen: 3 }, armor: 2, armorType: 'unarmored', speed: 2.6, radius: 0.51, bounty: 14,
+    attack: { type: 'magic', damage: [44, 51], cooldown: 1.8, range: 5, hits: ALL, shot: 12 },
     traits: { spells: [{ name: 'Raise', cooldown: 14, mana: 45, range: 7, aim: 'corpse', raise: 'risenBones' }, { name: 'Raise', cooldown: 14, mana: 45, range: 7, aim: 'corpse', raise: 'risenBones' }] },
   },
   paleKing: {
@@ -101,7 +101,7 @@ const buildings: Record<string, BuildingDef> = {
   hungryPit: { name: 'Hungry Pit', text: 'Swallows a random enemy soldier, however strong. Only legends escape it.', gold: 315, timber: 625, role: 'special', yields: 0.009, hp: 1200, armor: 5, buildTime: 4, deed: { every: 13, aim: 'enemy', kills: true } },
   witheringSpire: {
     name: 'Withering Spire', text: 'All enemies on the field wither, slowly and without end.', gold: 650, timber: 1800, role: 'special', legend: true, yields: 0.009, hp: 1500, armor: 5, buildTime: 8,
-    deed: { every: 5, aim: 'allEnemies', inflict: [{ kind: 'poison', value: 7, seconds: 5.5 }] },
+    deed: { every: 5, aim: 'allEnemies', inflict: [{ kind: 'poison', value: 4, seconds: 5.5 }] },
   },
 };
 

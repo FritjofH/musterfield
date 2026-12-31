@@ -105,7 +105,7 @@ function burst(w: World, { by: id, kind, owner, team, x, y, damage }: Shell): vo
   const strike = BUILDINGS[kind].strike as Strike, attack = { type: strike.type, damage: strike.damage, cooldown: strike.every, range: 0, hits: { ground: true, buildings: true } };
   w.events.push({ type: 'blast', x, y, radius: strike.splash.half, kind });
   splash(w, { by: { id, kind, owner, team }, traits: { splash: strike.splash }, attack, damage, ranged: false }, { x, y });
-  w.hash.near(x, y, strike.splash.half, (u) => { if (u.team !== team) for (const status of strike.inflict ?? []) inflict(w, u, status, owner); });
+  w.hash.near(x, y, strike.splash.half, (u) => { if (u.team !== team) for (const status of strike.inflict ?? []) inflict(w, u, status, { kind, owner }); });
 }
 
 /** What the hour does to castles: 'day', then 'dusk', and in the end they 'crumble'. */

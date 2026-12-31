@@ -33,7 +33,7 @@ export function spawnFrom(w: World, b: Building, kind: string): void {
   for (const { toughen = 0, inflict: list = [] } of aidOf(w, b).newborn) {
     unit.most += toughen;
     unit.hp += toughen;
-    for (const status of list) inflict(w, unit, status, b.owner);
+    for (const status of list) inflict(w, unit, status, b);
   }
   w.events.push({ type: 'spawn', id: unit.id, from: b.id });
 }

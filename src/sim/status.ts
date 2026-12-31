@@ -1,4 +1,5 @@
 import { ticks } from '../data/balance';
+import type { Source } from './damage';
 import { type Status, isBuilding } from './state';
 import type { Inflict, StatusKind } from './types';
 import { defOf, type Target, type World } from './world';
@@ -39,10 +40,10 @@ export function modsOf(body: Target): Readonly<Mods> {
 }
 
 /** The same kind of status does not add up: the stronger one counts, and an equal one starts over. */
-export function inflict(w: World, body: Target, { kind, value, seconds }: Inflict, by: number): void {
+export function inflict(w: World, body: Target, { kind, value, seconds }: Inflict, by: Pick<Source, 'owner' | 'kind'>): void {
   const harms = isHarmful({ kind, value }), steady = harms ? (defOf(body).traits?.steady ?? 1) : 1;
   if (isBuilding(body) && kind !== 'stun') return;
-  const status: Status = { kind, value, until: w.state.tick + ticks(seconds * steady), by };
+  const status: Status = { kind, value, until: w.state.tick + ticks(seconds * steady), by: by.owner, from: by.kind };
   const at = body.statuses.findIndex((s) => s.kind === kind && isHarmful(s) === harms);
   if (at < 0) body.statuses.push(status);
   else if (Math.abs(value) > Math.abs(body.statuses[at].value)) body.statuses[at] = status;

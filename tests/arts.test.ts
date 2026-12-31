@@ -65,17 +65,27 @@ describe('moments', () => {
     make('mother', { moments: [{ when: 'death', to: 'self', summon: { unit: 'dummy', count: 2 } }] });
     const game = rich(1), u = put(game, 'mother', 0);
     u.hp = 1;
-    u.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1 });
+    u.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1, from: 'dummy' });
     run(game, 1);
     expect(of(game, 'dummy', 0).length).toBe(2);
     expect(brokenRules(game)).toEqual([]);
+  });
+  it('poison counts for whoever gave it, and not as something of its own', () => {
+    make('stinker', { auras: [{ radius: 3, side: 'enemy', kind: 'poison', value: 20 }] }, { attack: { ...FIST, damage: [0, 0] } });
+    const game = rich(1);
+    put(game, 'stinker', 1);
+    put(game, 'dummy', 0, X + 1);
+    run(game, 2);
+    const { dealt } = game.state.players[1];
+    expect(dealt.stinker).toBeGreaterThan(10);
+    expect(dealt.poison).toBeUndefined();
   });
   it('bursting next to others who burst comes to an end', () => {
     make('bomb', { moments: [{ when: 'death', to: 'foes', radius: 3, damage: 900 }] }, { hp: 100 });
     const game = rich(1), first = put(game, 'bomb', 0);
     for (let i = 0; i < 6; i++) put(game, 'bomb', i % 2, X + 0.4 * i, Y + 1);
     first.hp = 0.1;
-    first.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1 });
+    first.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1, from: 'dummy' });
     run(game, 1);
     expect(of(game, 'bomb').length).toBeLessThan(3);
   });
@@ -180,17 +190,17 @@ describe('guards and statuses', () => {
   it('gives melee damage back', () => { const { foe } = beaten({ guard: { thorns: 0.5 } }, 40); expect(foe.hp).toBeLessThan(foe.most - 30); });
   it('blinds, bewitches and pulls down', () => {
     const game = rich(1), blind = put(game, 'beater', 1, X + 0.9), u = put(game, 'dummy', 0);
-    blind.statuses.push({ kind: 'blind', value: 1, until: 999, by: 0 });
+    blind.statuses.push({ kind: 'blind', value: 1, until: 999, by: 0, from: 'dummy' });
     run(game, 4);
     expect(u.hp).toBe(u.most);
-    blind.statuses = [{ kind: 'hex', value: 0.5, until: 999, by: 0 }];
+    blind.statuses = [{ kind: 'hex', value: 0.5, until: 999, by: 0, from: 'dummy' }];
     run(game, 4);
     expect(u.hp).toBe(u.most);
     const air = rich(1), bird = put(air, 'bird', 1, X + 0.9);
     put(air, 'dummy', 0);
     run(air, 2);
     expect(bird.hp).toBe(bird.most);
-    bird.statuses.push({ kind: 'grounded', value: 1, until: 999, by: 0 });
+    bird.statuses.push({ kind: 'grounded', value: 1, until: 999, by: 0, from: 'dummy' });
     bird.x = X + 0.9; bird.y = Y;
     of(air, 'dummy')[0].x = X; of(air, 'dummy')[0].y = Y;
     run(air, 3);
@@ -198,7 +208,7 @@ describe('guards and statuses', () => {
   });
   it('a ward swallows one harmful deed, and only one', () => {
     const { game, now } = deed({ aim: 'enemy', damage: 100 }), foe = put(game, 'dummy', 1);
-    foe.statuses.push({ kind: 'ward', value: 1, until: 999, by: 1 });
+    foe.statuses.push({ kind: 'ward', value: 1, until: 999, by: 1, from: 'dummy' });
     now();
     expect([foe.hp === foe.most, has(foe, 'ward')]).toEqual([true, false]);
     now();
@@ -217,7 +227,7 @@ describe('purge, mana and minds', () => {
   it('takes the good from enemies and the bad from friends', () => {
     const { game, now } = deed({ aim: 'enemy', purge: true }), foe = put(game, 'dummy', 1);
     expect(now()).toBe(false);
-    foe.statuses.push({ kind: 'armor', value: 5, until: 999, by: 1 }, { kind: 'slow', value: 0.2, until: 999, by: 0 });
+    foe.statuses.push({ kind: 'armor', value: 5, until: 999, by: 1, from: 'dummy' }, { kind: 'slow', value: 0.2, until: 999, by: 0, from: 'dummy' });
     expect(now()).toBe(true);
     expect(foe.statuses.map((s) => s.kind)).toEqual(['slow']);
   });
@@ -304,11 +314,11 @@ describe('what buildings do further', () => {
     const [first] = game.state.units;
     near.timer = far.timer = 1e6;
     first.hp = 1;
-    first.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1 });
+    first.statuses.push({ kind: 'poison', value: 100, until: 999, by: 1, from: 'dummy' });
     run(game, 1);
     expect(game.state.units.length).toBe(2);
     const second = game.state.units.find((u) => u.copied)!;
-    second.statuses.push({ kind: 'poison', value: 1e5, until: 999, by: 1 });
+    second.statuses.push({ kind: 'poison', value: 1e5, until: 999, by: 1, from: 'dummy' });
     run(game, 1);
     expect(game.state.units.length).toBe(1);
   });
