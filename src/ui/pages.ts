@@ -17,11 +17,13 @@ const toggle = (label: string, key: 'muted' | 'screenShake' | 'allBars' | 'scout
 const select = (label: string, key: 'quality' | 'rate', options: [string, string][]) => h('label', { class: 'setting' }, label, h('select', { onchange: (e: Event) => changeSettings({ [key]: (e.target as HTMLSelectElement).value } as Partial<Settings>) }, ...options.map(([v, text]) => h('option', { value: v, selected: settings[key] === v }, text))));
 
 export function settingsPage(leave: (() => void) | null): void {
+  const then = (next: () => void) => () => { close(); next(); };
   const close = openPage('Settings', h('div', { class: 'settings' },
     slider('Effects', 'sound'), slider('Music', 'music'), toggle('Silent', 'muted'),
     select('Picture', 'quality', [['low', 'Simple: no shadows'], ['medium', 'Good'], ['high', 'Sharpest']]), select('Pictures per second', 'rate', [['saving', '30: saves battery'], ['smooth', '60: smooth'], ['full', 'As many as the screen can show']]),
     toggle('Shake at heavy blows', 'screenShake'), toggle('Health bars on everyone', 'allBars'), toggle('Show the armies panel', 'scout'),
-    leave && h('button', { onclick: () => { close(); leave(); } }, 'Leave this match')), { width: '520px' });
+    h('button', { class: 'narrow-only', onclick: then(helpPage) }, 'How to play'),
+    leave && h('button', { onclick: then(leave) }, 'Leave this match')), { width: '520px' });
 }
 
 export function helpPage(): void {

@@ -16,6 +16,7 @@ export class Fake extends EventTarget {
   get all(): string { return [this.text, ...this.children.map((c) => c.all)].join(' '); }
   remove(): void { this.isConnected = false; }
   focus(): void {}
+  matches(): boolean { return false; }
   get content(): { firstElementChild: Fake } { return { firstElementChild: new Fake() }; }
   /** The button that shows this text. */
   button(text: string): Fake | undefined { return this.children.map((c) => c.button(text)).find(Boolean) ?? (this.tag === 'button' && this.all.includes(text) ? this : undefined); }

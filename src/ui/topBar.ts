@@ -29,13 +29,13 @@ export class TopBar {
   private last = '';
 
   constructor(actions: TopActions) {
-    const button = (name: Parameters<typeof sign>[0], label: string, onclick: () => void) => h('button', { class: 'icon', 'aria-label': label, title: label, onclick }, sign(name));
+    const button = (name: Parameters<typeof sign>[0], label: string, onclick: () => void, kind = '') => h('button', { class: `icon ${kind}`, 'aria-label': label, title: label, onclick }, sign(name));
     this.pause = button('pause', 'Pause (Space)', actions.pause);
     this.speed = h('button', { class: 'icon speed', title: 'Speed (+ and −)', 'aria-label': 'Speed', onclick: actions.speed }, '1×');
     this.root = h('header', { class: 'top' },
       h('div', { class: 'panel purse' }, h('span', { title: 'Gold' }, sign('gold'), this.gold), h('span', { title: 'Timber, for towers, special buildings and treasuries' }, sign('timber'), this.timber), h('span', { title: 'Income every ten seconds, after tax' }, this.ring, this.income)),
       h('div', { class: 'panel score' }, this.castles[0], this.time, this.castles[1], this.who, this.note),
-      h('div', { class: 'buttons' }, this.pause, this.speed, button('gear', 'Settings', actions.settings), button('help', 'How to play', actions.help)));
+      h('div', { class: 'buttons' }, this.pause, this.speed, button('gear', 'Settings', actions.settings), button('help', 'How to play', actions.help, 'help-button')));
   }
 
   update(match: Match): void {

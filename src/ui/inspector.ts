@@ -13,19 +13,29 @@ import { playerName } from './sides';
 
 export interface InspectorActions { upgrade(id: number, kind: string): void; sell(id: number): void; close(): void }
 
-/** What is selected, or what the pointer rests on in the menu. */
+/** What is selected or chosen, or what the mouse rests on in the menu. On small screens the details are folded away. */
 export class Inspector {
   readonly root = h('aside', { class: 'inspector panel', hidden: true });
   private key = '';
+  /** What it is about, and whether its details are folded out. */
+  private subject = '';
+  private unfolded = false;
 
   constructor(private readonly actions: InspectorActions) {}
 
-  update(match: Match, selected: number | null, kind: string | null): void {
+  update(match: Match, selected: number | null, held: string | null, looked: string | null = null): void {
+    const kind = held ?? looked;
     const me = match.watching ? null : match.me, body = selected === null ? undefined : match.game.world.byId.get(selected);
-    if (kind) this.card(match.game, me, kind);
+    this.about(kind ?? String(body?.id ?? ''));
+    if (kind) this.card(match.game, me, kind, held !== null);
     else if (!body) this.fill('', () => []);
     else if (isBuilding(body)) this.fill(this.keyOf(match.game, me, body), () => this.building(match, me, body));
     else this.fill(`${body.id}${body.kind}${Math.ceil(body.hp)}`, () => this.unit(body));
+  }
+
+  private about(subject: string): void {
+    if (subject !== this.subject) this.unfolded = false;
+    this.subject = subject;
   }
 
   /** Draws only when something has changed. */
@@ -37,9 +47,9 @@ export class Inspector {
   }
 
   /** A kind of building in the menu. */
-  private card(game: Game, me: number | null, kind: string): void {
+  private card(game: Game, me: number | null, kind: string, chosen: boolean): void {
     const never = me === null ? null : whyNever(game.state, me, kind);
-    this.fill(`${kind}${never}`, () => [h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...(never ? [h('div', { class: 'no' }, never)] : []), ...buildingRows(kind)]);
+    this.fill(`${kind}${never}${chosen}`, () => [chosen ? this.head(BUILDINGS[kind].name, '', true) : h('h3', {}, BUILDINGS[kind].name), priceOf(kind), ...(never ? [h('div', { class: 'no' }, never)] : []), ...(chosen ? this.folded(buildingRows(kind)) : buildingRows(kind))]);
   }
 
   private keyOf(game: Game, me: number | null, b: Building): string {
@@ -48,20 +58,28 @@ export class Inspector {
 
   private poor(game: Game, me: number | null, b: Building): string { return me === null ? '' : (BUILDINGS[b.kind].upgrades ?? []).map((u) => whyNotYet(game.state, me, u, b)).join(); }
 
-  private head(name: string, team: number): HTMLElement {
-    return h('div', { class: 'head' }, h('h3', { class: `side${team}` }, name), h('button', { class: 'icon small', 'aria-label': 'Close', onclick: this.actions.close }, '✕'));
+  /** All lines but the first stay away on small screens until the button in the head brings them. */
+  private folded([first, ...others]: HTMLElement[]): HTMLElement[] {
+    return [first, h('div', { class: this.unfolded ? 'others' : 'others away' }, ...others)];
+  }
+
+  private head(name: string, side: string, folds: boolean): HTMLElement {
+    const flip = () => { this.unfolded = !this.unfolded; this.key = ''; };
+    return h('div', { class: 'head' }, h('h3', { class: side }, name),
+      folds && h('button', { class: 'unfold', 'aria-expanded': String(this.unfolded), onclick: flip }, this.unfolded ? 'Less' : 'Details'),
+      h('button', { class: 'icon small', 'aria-label': 'Close', onclick: this.actions.close }, '✕'));
   }
 
   private unit(unit: Unit): HTMLElement[] {
     const def = UNITS[unit.kind];
-    return [this.head(def.name, unit.team), h('p', { class: 'dim' }, def.text), ...unitRows(def, unit.hp, unit.most)];
+    return [this.head(def.name, `side${unit.team}`, false), h('p', { class: 'dim' }, def.text), ...unitRows(def, unit.hp, unit.most)];
   }
 
   private building(match: Match, me: number | null, b: Building): HTMLElement[] {
     const def = BUILDINGS[b.kind];
     return [
-      this.head(def.name, b.team), ...builderOf(match, b), h('div', { class: 'dim' }, `${Math.ceil(b.hp)} / ${b.most} health`, b.building > 0 ? ' · being built' : ''),
-      ...(b.kind === 'castle' ? [h('p', { class: 'dim' }, def.text), ...attackRows(castleAttack(match.game.state, b))] : buildingRows(b.kind)),
+      this.head(def.name, `side${b.team}`, b.kind !== 'castle'), ...builderOf(match, b), h('div', { class: 'dim' }, `${Math.ceil(b.hp)} / ${b.most} health`, b.building > 0 ? ' · being built' : ''),
+      ...(b.kind === 'castle' ? [h('p', { class: 'dim' }, def.text), ...attackRows(castleAttack(match.game.state, b))] : this.folded(buildingRows(b.kind))),
       ...(b.statuses.some((s) => s.kind === 'stun') ? [h('div', { class: 'bad' }, 'Locked in ice: does nothing for now')] : []),
       ...nextOf(b), ...(b.owner === me && b.kind !== 'castle' ? [this.deeds(match.game, b)] : []),
     ];

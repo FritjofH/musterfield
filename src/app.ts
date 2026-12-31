@@ -83,7 +83,7 @@ export class App {
     this.view = new View(canvas, LOOKS);
     this.watch = new FrameWatch(() => this.view.lowerResolution(), () => this.view.undoLowerResolution());
     this.topBar = new TopBar({ pause: () => this.deed('pause'), speed: () => this.nextSpeed(), settings: () => this.openSettings(), help: () => this.openHelp() });
-    this.inspector = new Inspector({ upgrade: (id, kind) => this.say(this.match.submit({ type: 'upgrade', id, kind }), 'build'), sell: (id) => this.sell(id), close: () => { this.selected = null; } });
+    this.inspector = new Inspector({ upgrade: (id, kind) => this.say(this.match.submit({ type: 'upgrade', id, kind }), 'build'), sell: (id) => this.sell(id), close: () => this.letGo() });
     this.rescue = h('button', { class: 'rescue', title: 'Rescue (R): strikes down every enemy in a circle, once in a match', onclick: () => this.deed('rescue') }, sign('rescue', 30), h('span', {}, 'Rescue'));
     this.input = new Input(canvas, this.view.field, { tap: (x, y, touch, again) => this.tap(x, y, touch, again), hover: (x, y) => { this.pointer = this.view.field.boardAt(x, y); }, cancel: () => this.letGo(), card: (key) => this.choose(this.menu?.kindOf(key) ?? null), deed: (d) => this.deed(d) });
     onSettings((s) => { this.view.apply(s); this.scout.root.hidden = !s.scout; });
@@ -161,7 +161,7 @@ export class App {
     this.topBar.root.classList.toggle('shared', match.shared);
     this.menu = watching ? null : new BuildMenu(faction, this.picturesOf(faction, team), (kind) => this.choose(kind), (kind) => { this.looked = kind; });
     this.scout.root.hidden = !settings.scout;
-    this.ui.replaceChildren(this.topBar.root, this.scout.root, this.inspector.root, this.word, this.notice, this.confirm, this.after, this.guidePanel.root, ...(this.menu ? [this.menu.root, this.rescue] : []));
+    this.ui.replaceChildren(this.topBar.root, this.scout.root, this.confirm, this.inspector.root, this.word, this.notice, this.after, this.guidePanel.root, ...(this.menu ? [this.menu.root, this.rescue] : []));
     if (watching) this.view.field.goTo(board.width / 2, board.height / 2, 44, true);
     else this.deed('home', true);
     audio.setMood({ faction });
@@ -392,7 +392,7 @@ export class App {
     this.topBar.update(match);
     this.showNotice(match);
     this.menu?.update(game.state, me, this.held);
-    this.inspector.update(match, this.selected, this.held ?? this.looked);
+    this.inspector.update(match, this.selected, this.held, this.looked);
     if (settings.scout) this.scout.update(match);
     if (this.guide) this.explain(this.guide);
     this.rescue.disabled = player.rescues < 1;
