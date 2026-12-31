@@ -6,32 +6,10 @@ import { Inspector } from '../src/ui/inspector';
 import { endPage } from '../src/ui/pages';
 import { Scout } from '../src/ui/scout';
 import { Series } from '../src/variants';
-
-/** Just enough of a browser to open a page and click in it. */
-class Fake extends EventTarget {
-  children: Fake[] = [];
-  text = '';
-  style = {};
-  isConnected = true;
-  innerHTML = '';
-  setAttribute(): void {}
-  append(...list: (Fake | string)[]): void { for (const c of list) if (typeof c === 'string') this.text += c; else this.children.push(c); }
-  replaceChildren(...list: Fake[]): void { this.children = list; }
-  get all(): string { return [this.text, ...this.children.map((c) => c.all)].join(' '); }
-  remove(): void { this.isConnected = false; }
-  focus(): void {}
-  get content(): { firstElementChild: Fake } { return { firstElementChild: new Fake() }; }
-  find(text: string): Fake | undefined { return this.text === text ? this : this.children.map((c) => c.find(text)).find(Boolean); }
-}
+import { type Fake, fakePage } from './fake';
 
 let ui: Fake;
-beforeEach(() => {
-  ui = new Fake();
-  vi.stubGlobal('Node', Fake);
-  vi.stubGlobal('document', { createElement: () => new Fake(), getElementById: () => ui, activeElement: null });
-  vi.stubGlobal('addEventListener', () => {});
-  vi.stubGlobal('removeEventListener', () => {});
-});
+beforeEach(() => { ui = fakePage(); });
 
 const open = (bots: (StyleName | null)[] = [null, 'easy'], series = new Series(1)) => {
   const match = new LocalMatch({ seed: 5, seats: [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'undead' }], bots }), ways = { again: vi.fn(), leave: vi.fn(), shut: vi.fn() };
@@ -50,7 +28,7 @@ const endedBy = (hp: number) => {
 
 it('says a castle fell only when it did, and otherwise who gave up', () => {
   expect(endedBy(0)).toContain('The enemy castle fell after');
-  ui = new Fake();
+  ui = fakePage();
   expect(endedBy(900)).toContain('The enemy gave up after');
 });
 

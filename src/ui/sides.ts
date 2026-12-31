@@ -15,7 +15,7 @@ export function playerName({ me, watching, setup: { names }, game: { state: { pl
   const { team, faction } = players[seat], people = FACTIONS[faction].name;
   if (watching) return `${TEAM_NAMES[team]} · ${people}`;
   if (seat === me) return 'You';
-  return names?.[seat] ?? (names ? `Bot · ${people}` : 'They');
+  return names?.[seat] ?? (names || players.length > 2 ? `Bot · ${people}` : 'They');
 }
 
 /** The names on either side, or none when nobody else plays. */

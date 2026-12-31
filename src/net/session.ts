@@ -7,6 +7,8 @@ import { OnlineMatch, setupFor } from './online';
 
 /** What a session needs from the rest of the page. */
 export interface Stage {
+  /** Shows the page of the room in place of whatever was there. */
+  room(page: HTMLElement): void;
   /** Loads what a match needs and shows it. */
   enter(match: Match): Promise<void>;
   tell(text: string): void;
@@ -48,7 +50,9 @@ export class Session {
     if (room.phase !== 'lobby' && room.match !== this.match?.number) { void this.begin(room); return; }
     if (room.phase === 'over' && this.goesOn) this.link.send({ t: 'lobby' });
     // Others may go back to the room while this player still looks at the results.
-    if (this.goesOn || !this.match) this.lobby.show(room);
+    if (!this.goesOn && this.match) return;
+    this.lobby.show(room);
+    this.stage.room(this.lobby.root);
   }
 
   private async begin(room: RoomInfo): Promise<void> {

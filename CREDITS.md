@@ -2,6 +2,8 @@
 
 All art files in `public/art` are made from CC0 1.0 (public domain) works. Credit is not required, but deserved.
 
+The pictures of castles in `public/art/castles` are drawn by the game itself (`?show=castles` while developing) from the models below.
+
 | Used for | Work | Author | Source | Copy used |
 |---|---|---|---|---|
 | Knights, mages, rogues, barbarians | Adventurers | Kay Lousberg | https://kaylousberg.itch.io/kaykit-adventurers | github.com/KayKit-Game-Assets |

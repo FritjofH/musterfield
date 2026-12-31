@@ -1,7 +1,7 @@
 import { RESCUE } from './data/balance';
 import { board } from './render/place';
 import { relayAddress } from './net/link';
-import { Session } from './net/session';
+import { Session, showInAddress } from './net/session';
 import { backInto, joinPage } from './ui/joinPage';
 import { FACTIONS, menuOf, BUILDINGS } from './factions';
 import { LOOKS } from './factions/looks';
@@ -27,6 +27,7 @@ import { Inspector } from './ui/inspector';
 import { endPage, helpPage, onwards, settingsPage } from './ui/pages';
 import { rosterPage } from './ui/roster';
 import { Scout } from './ui/scout';
+import { isNew, remember, remembered, soloSetup } from './ui/soloSetup';
 import { titlePage } from './ui/titlePage';
 import { TopBar } from './ui/topBar';
 import { PLAIN, Series, setupOf, type Start } from './variants';
@@ -61,7 +62,11 @@ export class App {
   private readonly guidePanel = new GuidePanel(() => this.guide?.next(), () => this.endGuide());
   private readonly rescue: HTMLButtonElement;
   private menu: BuildMenu | null = null;
+  /** The page in front of the demonstration, while no match is played: the title, or one that sets up a match. */
   private title: HTMLElement | null = null;
+  /** Where Escape and Back lead from there. */
+  private back: (() => void) | null = null;
+  private demo: Match | null = null;
   private last = performance.now();
   private readonly pacer = new Pacer();
   private readonly watch: FrameWatch;
@@ -86,18 +91,39 @@ export class App {
     this.match = new LocalMatch(DEMO);
     this.showTitle();
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => audio.unlock(), { capture: true });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pageIsOpen()) this.back?.(); });
     requestAnimationFrame((now) => this.frame(now));
   }
 
   private showTitle(): void {
-    const demo = new LocalMatch({ ...DEMO, seed: anySeed() });
+    this.showPage(titlePage({
+      play: () => this.setUp(), online: relayAddress() ? () => this.join(null) : null, learn: () => void this.learn(), watch: () => void this.start({ ...DEMO, seed: anySeed(), bots: ['hard', 'hard'] }),
+      roster: () => { const { mine } = remembered(); this.openRoster(mine in FACTIONS ? mine : PLAIN.mine); }, help: () => this.openHelp(),
+    }, isNew()), null);
+  }
+
+  private setUp(): void {
+    const back = () => this.showTitle();
+    this.showPage(soloSetup({ play: (start) => void this.play(start), back }), back);
+  }
+
+  /** Puts a page in front of two bots that fight. They go on while one leads to the next. */
+  private showPage(page: HTMLElement, back: (() => void) | null): void {
+    this.back = back;
+    if (this.title === page) return;
+    if (this.match !== this.demo) this.startDemo();
+    this.title = page;
+    this.ui.replaceChildren(page);
+    page.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
+    audio.setMood('title');
+  }
+
+  private startDemo(): void {
+    const demo = (this.demo = new LocalMatch({ ...DEMO, seed: anySeed() }));
     this.begin(demo);
     for (let i = 0; i < 20 * 330 && !demo.over; i++) demo.step();
-    this.match.game.takeEvents();
+    demo.game.takeEvents();
     this.view.field.goTo(board.width / 2, board.height / 2 + 2, 30, true);
-    this.title = titlePage({ play: (start) => void this.play(start), online: relayAddress() ? () => this.join(null) : null, learn: (start) => void this.learn(start), watch: () => void this.start({ ...DEMO, seed: anySeed(), bots: ['hard', 'hard'] }), roster: (faction) => this.openRoster(faction), help: () => this.openHelp() });
-    this.ui.replaceChildren(this.title);
-    audio.setMood('title');
   }
 
   /** Plays a round. Who wins the series, or plays only one, begins a new one. What is left to the lot is drawn for every round. */
@@ -109,8 +135,10 @@ export class App {
   }
 
   /** A first match against the easiest bot, with somebody who explains. */
-  private async learn(start: Start): Promise<void> {
-    await this.start(setupOf({ ...PLAIN, mine: start.mine, theirs: 'kingdom' }, anySeed()));
+  private async learn(): Promise<void> {
+    const start = remembered(), [first, second, third] = PLAIN.others;
+    remember(start);
+    await this.start(setupOf({ ...PLAIN, mine: start.mine, others: [{ ...first, faction: 'kingdom' }, second, third] }, anySeed()));
     this.guide = new Guide();
     this.guidePanel.root.hidden = false;
   }
@@ -127,7 +155,7 @@ export class App {
     this.begin(match);
     this.series = new Series(1);
     this.again = again;
-    this.title = null;
+    this.title = this.back = null;
     const { me, watching, game } = match, { faction, team } = game.state.players[me];
     this.topBar.root.classList.toggle('watching', watching);
     this.topBar.root.classList.toggle('shared', match.shared);
@@ -145,13 +173,16 @@ export class App {
     if (link) this.openSession(link);
     else this.join(code);
   }
-  private join(code: string | null, problem?: string): void { this.hold(() => joinPage({ code, problem, entered: (link) => this.openSession(link) })); }
+  private join(code: string | null, problem?: string): void {
+    const back = () => { showInAddress(null); this.showTitle(); };
+    this.showPage(joinPage({ code, problem, back, entered: (link) => this.openSession(link) }), back);
+  }
 
   private openSession(link: ConstructorParameters<typeof Session>[0]): void {
     this.session = new Session(link, {
-      enter: (match) => this.enter(match, () => this.session?.again()), tell: (text) => this.say(text), rebuilt: () => { this.selected = null; this.view.clear(); },
+      room: (page) => this.showPage(page, () => this.leave()), enter: (match) => this.enter(match, () => this.session?.again()), tell: (text) => this.say(text), rebuilt: () => { this.selected = null; this.view.clear(); },
       ping: (x, y) => { this.view.ping(x, y); audio.play('pick'); },
-      left: (why) => { this.session = null; if (!this.title) this.showTitle(); if (why) this.join(null, why); },
+      left: (why) => { this.session = null; if (why) this.join(null, why); else this.showTitle(); },
     });
   }
 
@@ -177,12 +208,12 @@ export class App {
 
   private picturesOf(faction: string, team: number): Record<string, string> {
     let known = this.pictures.get(faction);
-    if (!known) this.pictures.set(faction, (known = this.view.portraits(menuOf(faction), faction, team)));
+    if (!known) this.pictures.set(faction, (known = this.view.portraits(menuOf(faction), faction, { team })));
     return known;
   }
 
   private openSettings(): void { this.hold(() => settingsPage(this.title ? null : () => this.leave())); }
-  private openRoster(faction: string): void { this.hold(() => rosterPage(faction, async (f, kinds) => { await art.load([f]); return this.view.portraits(kinds, f, 0); })); }
+  private openRoster(faction: string): void { this.hold(() => rosterPage(faction, async (f, kinds) => { await art.load([f]); return this.view.portraits(kinds, f); })); }
   private openHelp(): void { this.hold(helpPage); }
 
   /** The match waits while a page is open, unless others play too; `waiting` sees to that. */
@@ -380,7 +411,7 @@ export class App {
 
   private handle(events: GameEvent[], dt: number): void {
     this.view.react(events);
-    if (this.title) { if (this.match.over) this.showTitle(); return; }
+    if (this.title) { if (this.match.over) this.startDemo(); return; }
     audio.react(events, this.match.game.state.teams.map((t) => t.castle), this.view.field.center, this.view.field.far, dt);
     const { match } = this, { winner } = match.game.state;
     if (winner !== null && this.ended !== match) this.finish(match, winner);

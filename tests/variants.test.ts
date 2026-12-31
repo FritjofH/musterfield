@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS, FACTIONS } from '../src/factions';
 import { autoplay } from '../src/sim/autoplay';
 import { Game } from '../src/sim/game';
-import { ANY, PLAIN, SAME, Series, setupOf } from '../src/variants';
+import { ANY, PLAIN, readStart, SAME, Series, setupOf } from '../src/variants';
 
 const seats = [{ team: 0, faction: 'kingdom' }, { team: 1, faction: 'undead' }];
-const factionsOf = (start: Partial<typeof PLAIN>, chance: number) => setupOf({ ...PLAIN, ...start }, 1, () => chance).seats.map((s) => s.faction);
+const factionsOf = (mine: string, theirs: string, chance: number) => setupOf({ ...PLAIN, mine, others: [{ faction: theirs, level: 'easy' }, PLAIN.others[1], PLAIN.others[2]] }, 1, () => chance).seats.map((s) => s.faction);
 
 describe('variants of a match', () => {
   it('a rich start gives both sides more, and nothing else', () => {
@@ -30,10 +30,26 @@ describe('variants of a match', () => {
   });
   it('chooses factions by lot, or the same for both', () => {
     const all = Object.keys(FACTIONS);
-    expect(factionsOf({ mine: 'forest', theirs: 'undead' }, 0)).toEqual(['forest', 'undead']);
-    expect(factionsOf({ mine: ANY, theirs: ANY }, 0.999)).toEqual([all.at(-1), all.at(-1)]);
-    for (const chance of [0, 0.3, 0.6, 0.9]) { const [mine, theirs] = factionsOf({ mine: ANY, theirs: SAME }, chance); expect(theirs).toBe(mine); }
-    expect(factionsOf({ mine: 'gone', theirs: 'gone' }, 0)).toEqual([all[0], all[0]]);
+    expect(factionsOf('forest', 'undead', 0)).toEqual(['forest', 'undead']);
+    expect(factionsOf(ANY, ANY, 0.999)).toEqual([all.at(-1), all.at(-1)]);
+    for (const chance of [0, 0.3, 0.6, 0.9]) { const [mine, theirs] = factionsOf(ANY, SAME, chance); expect(theirs).toBe(mine); }
+    expect(factionsOf('gone', 'gone', 0)).toEqual([all[0], all[0]]);
+  });
+  it('two against two gives four seats: you with a bot against two others', () => {
+    const others = [{ faction: 'undead', level: 'hard' }, { faction: SAME, level: 'easy' }, { faction: 'elves', level: 'normal' }] as typeof PLAIN.others;
+    const { seats: four, bots } = setupOf({ ...PLAIN, size: 4, mine: 'forest', others }, 1);
+    expect(four).toEqual([{ team: 0, faction: 'forest' }, { team: 1, faction: 'undead' }, { team: 0, faction: 'forest' }, { team: 1, faction: 'elves' }]);
+    expect(bots).toEqual([null, 'hard', 'easy', 'normal']);
+  });
+  it('still reads what was remembered before there was two against two', () => {
+    expect(readStart({ level: 'hard', mine: 'elves', theirs: 'dunes', rounds: 3, rich: true, legends: false })).toEqual({
+      size: 2, mine: 'elves', rounds: 3, rich: true, legends: false, others: [{ faction: 'dunes', level: 'hard' }, { faction: ANY, level: 'easy' }, { faction: ANY, level: 'easy' }],
+    });
+  });
+  it('reads back what it remembers, and takes nothing it does not know', () => {
+    const start: typeof PLAIN = { ...PLAIN, size: 4, mine: ANY, others: [{ faction: SAME, level: 'normal' }, { faction: 'deep', level: 'hard' }, { faction: ANY, level: 'easy' }] };
+    expect(readStart(JSON.parse(JSON.stringify(start)))).toEqual(start);
+    for (const odd of [null, 7, 'x', [], {}, { mine: 'gone', size: 9, rounds: 2, others: [{ faction: 'gone', level: 'god' }, null] }]) expect(readStart(odd)).toEqual(PLAIN);
   });
   it('best of three ends with the second win', () => {
     const series = new Series(3);

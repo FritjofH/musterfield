@@ -14,7 +14,7 @@ import { Ground } from './ground';
 import { type Looks, TEAM_COLORS } from './looks';
 import type { Board } from '../data/board';
 import { board, MID_X, MID_Z, setBoard } from './place';
-import { portraits } from './portraits';
+import { type Picturing, portraits } from './portraits';
 import { Scenery } from './scenery';
 import './shadowEdge';
 import { Shots } from './shots';
@@ -115,7 +115,7 @@ export class View {
   }
 
   /** Pictures of buildings for the menu. */
-  portraits(kinds: string[], faction: string, team: number): Record<string, string> { return portraits(this.renderer, this.structures, kinds, (kind) => styled(kind, faction), teamMaterial(), team); }
+  portraits(kinds: string[], faction: string, picturing: Picturing = {}): Record<string, string> { return portraits(this.renderer, this.structures, kinds, (kind) => styled(kind, faction), teamMaterial(), picturing); }
 
   apply(s: Settings): void {
     this.sun.castShadow = s.quality !== 'low';
