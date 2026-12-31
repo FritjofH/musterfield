@@ -15,8 +15,8 @@ const units: Record<string, UnitDef> = {
   },
   archer: {
     name: 'Archer', text: 'Hits ground and air from afar.', role: 'ranged',
-    hp: 273, regen: 0.25, armor: 0, armorType: 'medium', speed: 2.7, radius: 0.32, bounty: 5,
-    attack: { type: 'pierce', damage: [31, 36], cooldown: 1.5, range: 5, hits: ALL, shot: 14 }, traits: { crit: { chance: 0.1, times: 1.5 } },
+    hp: 295, regen: 0.25, armor: 0, armorType: 'medium', speed: 2.7, radius: 0.32, bounty: 5,
+    attack: { type: 'pierce', damage: [33, 39], cooldown: 1.5, range: 5, hits: ALL, shot: 14 }, traits: { crit: { chance: 0.1, times: 1.5 } },
   },
   falconer: {
     name: 'Falconer', text: 'Brings down flyers from very far away. Cannot fight on the ground.', role: 'antiair',
@@ -45,9 +45,9 @@ const units: Record<string, UnitDef> = {
   },
   magister: {
     name: 'Magister', text: 'Burns whole groups. Fragile.', role: 'caster',
-    hp: 190, regen: 1.5, mana: { most: 100, start: 60, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.8, radius: 0.32, bounty: 10,
-    attack: { type: 'magic', damage: [17, 18], cooldown: 1.8, range: 5, hits: ALL, shot: 12 },
-    traits: { spells: [{ name: 'Firestorm', cooldown: 12, mana: 40, range: 6, aim: 'enemy', radius: 2.2, damage: 98 }] },
+    hp: 179, regen: 1.5, mana: { most: 100, start: 60, regen: 2.5 }, armor: 1, armorType: 'unarmored', speed: 2.8, radius: 0.32, bounty: 10,
+    attack: { type: 'magic', damage: [15, 16], cooldown: 1.8, range: 5, hits: ALL, shot: 12 },
+    traits: { spells: [{ name: 'Firestorm', cooldown: 12, mana: 40, range: 6, aim: 'enemy', radius: 2.2, damage: 86 }] },
   },
   justicar: {
     name: 'Justicar', text: 'Calls one of the fallen back to the fight, again and again.', role: 'support',

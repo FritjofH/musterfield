@@ -7,7 +7,7 @@ const afar = (type: Attack['type'], damage: [number, number], cooldown: number, 
 const units: Record<string, UnitDef> = {
   glenstag: {
     name: 'Glen Stag', text: 'Fast and sturdy, it leads the charge. Arrows do not scare it, blades do.', role: 'melee',
-    hp: 714, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.4, radius: 0.42, bounty: 6, attack: melee('normal', [49, 58], 1.4), traits: { evade: 0.08 },
+    hp: 764, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.4, radius: 0.42, bounty: 6, attack: melee('normal', [52, 62], 1.4), traits: { evade: 0.08 },
   },
   spiritStag: {
     name: 'Spirit Stag', text: 'Hard to hit, and it weakens armour. Best against knights and other heavy soldiers.', role: 'melee',
@@ -24,12 +24,12 @@ const units: Record<string, UnitDef> = {
   },
   nightblade: {
     name: 'Nightblade', text: 'Strikes unseen and burns the mana of casters. Poor in a long fight.', role: 'melee',
-    hp: 591, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.2, radius: 0.32, bounty: 7, attack: melee('pierce', [44, 58], 1), traits: { evade: 0.18, stealth: 150, manaBurn: { amount: 40, times: 1.7 } },
+    hp: 632, regen: 0.5, armor: 2, armorType: 'medium', speed: 3.2, radius: 0.32, bounty: 7, attack: melee('pierce', [47, 62], 1), traits: { evade: 0.18, stealth: 150, manaBurn: { amount: 40, times: 1.7 } },
   },
   grovekeeper: {
     name: 'Grovekeeper', text: 'Holds strong enemies in place with roots. Needs others in front.', role: 'caster',
-    hp: 182, regen: 0.5, mana: { most: 200, start: 125, regen: 1.5 }, armor: 1, armorType: 'unarmored', speed: 2.85, radius: 0.32, bounty: 7, attack: afar('magic', [21, 29], 1.7, 4.5, 12),
-    traits: { spells: [{ name: 'Grasping Roots', cooldown: 14, mana: 35, range: 6, aim: 'enemy', radius: 1.2, damage: 38, inflict: [{ kind: 'root', value: 1, seconds: 3 }, { kind: 'poison', value: 10, seconds: 4 }] }] },
+    hp: 171, regen: 0.5, mana: { most: 200, start: 125, regen: 1.5 }, armor: 1, armorType: 'unarmored', speed: 2.85, radius: 0.32, bounty: 7, attack: afar('magic', [19, 26], 1.7, 4.5, 12),
+    traits: { spells: [{ name: 'Grasping Roots', cooldown: 14, mana: 35, range: 6, aim: 'enemy', radius: 1.2, damage: 33, inflict: [{ kind: 'root', value: 1, seconds: 3 }, { kind: 'poison', value: 10, seconds: 4 }] }] },
   },
   mosscap: {
     name: 'Old Mosscap', text: 'A slow giant of the wood that shields and heals its friends. Magic hurts it badly.', role: 'support',
